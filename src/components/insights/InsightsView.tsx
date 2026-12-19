@@ -4,6 +4,8 @@ import { CategoryDonutChart } from '../charts/CategoryDonutChart';
 import { SpendingTrendChart } from '../charts/SpendingTrendChart';
 import { MonthComparisonChart } from '../charts/MonthComparisonChart';
 import { CategoryIcon } from '../common/CategoryIcon';
+import { MonthPickerPill } from '../common/MonthPickerPill';
+import { ScrollReveal, ScrollCountUp } from '../common/ScrollReveal';
 import { formatCurrency, getMonthLabel, getPreviousMonthKey } from '../../utils/formatters';
 import { aggregateCategoryTotals } from '../../services/finance';
 import {
@@ -216,36 +218,61 @@ export const InsightsView: React.FC = () => {
           1. HEADER WITH APPLE SEGMENTED TIMEFRAME SWITCHER
           ======================================================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#1C1C1E] dark:text-white tracking-tight">
-            Financial Insights
-          </h2>
-          <p className="text-xs sm:text-sm text-[#8E8E93] mt-0.5">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-3 sm:justify-start">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#1C1C1E] dark:text-white tracking-tight">
+              Financial Insights
+            </h2>
+            <MonthPickerPill />
+          </div>
+          <p className="text-xs sm:text-sm text-[#8E8E93]">
             Spending rhythm, velocity, and multi-period analytics
           </p>
         </div>
 
-        {/* Timeframe Switcher: Daily, Weekly, Monthly, Yearly */}
-        <div className="grid grid-cols-4 w-full sm:w-[380px] p-1 rounded-2xl bg-black/[0.05] dark:bg-white/[0.08] border border-black/[0.04] dark:border-white/[0.06] gap-1 shrink-0">
-          {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setTimeframe(mode)}
-              className={`w-full py-1.5 px-1 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 capitalize text-center select-none ${
-                timeframe === mode
-                  ? 'bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] shadow-xs'
-                  : 'text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white'
-              }`}
-            >
-              {mode}
-            </button>
-          ))}
+        {/* Apple Pill-Glide Timeframe Switcher */}
+        <div
+          role="tablist"
+          aria-label="Insights timeframe"
+          className="relative grid grid-cols-4 w-full sm:w-[360px] h-11 p-1 rounded-full bg-black/[0.06] dark:bg-white/[0.09] border border-black/[0.04] dark:border-white/[0.08] shrink-0 select-none overflow-hidden"
+        >
+          {/* Gliding capsule pill indicator */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-[#214B30] dark:bg-[#34C759] shadow-[0_2px_10px_rgba(33,75,48,0.32)] dark:shadow-[0_2px_12px_rgba(52,199,89,0.38)] will-change-transform"
+            style={{
+              width: 'calc((100% - 8px) / 4)',
+              transform: `translate3d(${['daily', 'weekly', 'monthly', 'yearly'].indexOf(timeframe) * 100}%, 0, 0)`,
+              transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          />
+
+          {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((mode) => {
+            const isActive = timeframe === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setTimeframe(mode)}
+                className={`relative z-10 w-full h-full px-2 rounded-full text-xs sm:text-sm font-semibold capitalize flex items-center justify-center cursor-pointer whitespace-nowrap transition-colors duration-200 ${
+                  isActive
+                    ? 'text-white dark:text-[#061A0C]'
+                    : 'text-[#6E6E73] dark:text-[#AEAEB2] hover:text-[#1C1C1E] dark:hover:text-white'
+                }`}
+              >
+                {mode}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* ========================================================
           2. DYNAMIC EXECUTIVE METRICS STRIP (Adapts to Timeframe)
           ======================================================== */}
+      <ScrollReveal variant="zoom-mask">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Metric 1: Total Spent */}
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
@@ -256,7 +283,10 @@ export const InsightsView: React.FC = () => {
             {timeframe === 'yearly'  && 'Lifetime Total'}
           </span>
           <p className="text-lg sm:text-2xl font-extrabold text-[#1C1C1E] dark:text-white mt-1 tabular-nums">
-            {formatCurrency(totalPeriodSpent, settings.currencySymbol)}
+            <ScrollCountUp
+              value={totalPeriodSpent}
+              formatter={(v) => formatCurrency(Number(v.toFixed(2)), settings.currencySymbol)}
+            />
           </p>
           <p className="text-[10px] sm:text-xs text-[#8E8E93] mt-0.5">
             {filteredExpenses.length} transactions
@@ -319,10 +349,12 @@ export const InsightsView: React.FC = () => {
           </p>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* ========================================================
           3. PRIMARY INTERACTIVE TREND CHART (Adapts to Timeframe)
           ======================================================== */}
+      <ScrollReveal variant="mask-reveal" delayMs={60}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Chart A: Dynamic Timeframe Trajectory */}
@@ -486,10 +518,12 @@ export const InsightsView: React.FC = () => {
         </div>
 
       </div>
+      </ScrollReveal>
 
       {/* ========================================================
           4. SECONDARY ANALYTICS (Day of Week & Payment Channels)
           ======================================================== */}
+      <ScrollReveal variant="zoom-out" delayMs={100}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Contextual Card A: Month-over-Month Comparison OR Day of Week */}
@@ -607,6 +641,7 @@ export const InsightsView: React.FC = () => {
         </div>
 
       </div>
+      </ScrollReveal>
 
     </div>
   );

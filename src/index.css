@@ -351,14 +351,17 @@
   background: #AEAEB2;
 }
 
-/* Interactive touch haptics simulation */
+/* Interactive springy button press (shrink slightly, then spring back) */
+button,
 .apple-pressable {
-  transition: transform 0.12s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.12s ease;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 140ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
-.apple-pressable:active {
-  transform: scale(0.98);
-  opacity: 0.85;
+button:active:not(:disabled),
+.apple-pressable:active:not(:disabled) {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 
@@ -385,10 +388,24 @@
 .body-5 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; text-wrap: pretty; }
 .body-6 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; text-wrap: pretty; }
 
-.button-lg { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
-.button-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; padding: 8px 12px; }
-.button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; padding: 8px 12px; }
-.button-Xsm { font-size: 0.75rem; line-height: 1rem; font-weight: 600; padding: 6px 10px; }
+.button-lg { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; min-height: 48px; padding: 12px 24px; }
+.button-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; min-height: 44px; padding: 10px 20px; }
+.button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; min-height: 44px; padding: 10px 20px; }
+.button-Xsm { font-size: 0.75rem; line-height: 1rem; font-weight: 600; min-height: 44px; padding: 8px 16px; }
+
+/* Consistent tactile button helper enforcing 44px minimum & 2:1 horizontal:vertical padding */
+.btn-rule {
+  min-height: 44px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.btn-rule:disabled {
+  cursor: not-allowed;
+}
 
 .caption-1 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
 .caption-2 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
@@ -469,6 +486,302 @@
 .apple-toast-slide {
   animation: appleToastSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
+}
+
+/* ========================================================
+   NUMERIC TEXT ROLL (.contentTransition(.numericText()))
+   ======================================================== */
+@keyframes numericRollInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+
+@keyframes numericRollOutUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes numericRollInDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+
+@keyframes numericRollOutDown {
+  0% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.numeric-roll-in-up {
+  animation: numericRollInUp 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.numeric-roll-out-up {
+  animation: numericRollOutUp 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.numeric-roll-in-down {
+  animation: numericRollInDown 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.numeric-roll-out-down {
+  animation: numericRollOutDown 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ========================================================
+   ORIGIN-AWARE LIQUID GLASS MENU (Apple HIG aligned)
+   ======================================================== */
+.origin-aware-menu {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  transition:
+    opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.dark .origin-aware-menu {
+  background: rgba(28, 28, 30, 0.86);
+}
+
+.origin-aware-menu-open {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.origin-aware-menu-closed {
+  opacity: 0;
+  transform: scale(0.84) translateY(-6px);
+}
+
+/* Accessibility fallbacks: Reduce Transparency & Increase Contrast */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .origin-aware-menu {
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .dark .origin-aware-menu {
+    background: #1C1C1E !important;
+  }
+}
+
+/* Accessibility fallback: Reduce Motion */
+@media (prefers-reduced-motion: reduce) {
+  .origin-aware-menu {
+    transition: opacity 0.12s ease !important;
+  }
+  .origin-aware-menu-closed {
+    transform: none !important;
+  }
+}
+
+/* ========================================================
+   SCROLL REVEAL STYLES (Zoom-Out, Mask-Reveal, Combo)
+   Active across mobile/tablet & APK views
+   ======================================================== */
+.scroll-zoom-out {
+  opacity: 0;
+  transform: scale(1.055);
+  transition:
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.scroll-mask-reveal {
+  opacity: 0;
+  clip-path: inset(0 0 22% 0 round 20px);
+  transform: translateY(14px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, clip-path;
+}
+
+.scroll-zoom-mask {
+  opacity: 0;
+  clip-path: inset(0 0 18% 0 round 20px);
+  transform: scale(1.045) translateY(10px);
+  transition:
+    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, clip-path;
+}
+
+.scroll-zoom-out.scroll-revealed,
+.scroll-mask-reveal.scroll-revealed,
+.scroll-zoom-mask.scroll-revealed {
+  opacity: 1;
+  clip-path: inset(0 0 0% 0 round 0px);
+  transform: scale(1) translateY(0);
+}
+
+/* ========================================================
+   CIRCULAR THEME REVEAL (View Transitions API)
+   ======================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* ========================================================
+   DIRECTIONAL PAGE SLIDE (Forward = right, Back = left)
+   ======================================================== */
+@keyframes pageSlideFromRight {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageSlideFromLeft {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(-28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-slide-forward {
+  animation: pageSlideFromRight 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-slide-back {
+  animation: pageSlideFromLeft 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ========================================================
+   ANIMATED DELETE / UNDO RESTORE ROWS
+   ======================================================== */
+@keyframes rowRestoreIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) scale(0.97);
+    max-height: 0px;
+  }
+  60% {
+    opacity: 1;
+    max-height: 110px;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    max-height: 140px;
+  }
+}
+
+.row-restore-in {
+  overflow: hidden;
+  animation: rowRestoreIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.row-exit-leave {
+  opacity: 0 !important;
+  transform: translate3d(-48px, 0, 0) scale(0.96) !important;
+  max-height: 0px !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ========================================================
+   ICON MORPHING (Crossfade + Rotate + Scale)
+   ======================================================== */
+.morph-icon-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.morph-icon-layer {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 200ms ease;
+}
+
+.morph-icon-active {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.morph-icon-inactive {
+  opacity: 0;
+  transform: scale(0.45) rotate(-90deg);
+  pointer-events: none;
+}
+
+/* ========================================================
+   EXPANDABLE CARD (Smooth in-place grow via grid rows)
+   ======================================================== */
+.expandable-card-body {
+  display: grid;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.expandable-card-body[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.expandable-card-body[data-open="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.expandable-card-inner {
+  overflow: hidden;
 }
 
 /* Safe Area Inset Layout Utilities */

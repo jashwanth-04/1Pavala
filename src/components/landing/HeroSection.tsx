@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Plus, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -8,6 +8,32 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onStartTracking }) => {
   const { settings, theme } = useApp();
+  const magneticBtnRef = useRef<HTMLButtonElement>(null);
+  const [magneticOffset, setMagneticOffset] = useState({ x: 0, y: 0 });
+  const [isMagnetActive, setIsMagnetActive] = useState(false);
+
+  const updateMagneticOffset = (clientX: number, clientY: number) => {
+    const btn = magneticBtnRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const relX = clientX - (rect.left + rect.width / 2);
+    const relY = clientY - (rect.top + rect.height / 2);
+    const maxX = 16;
+    const maxY = 12;
+    const x = Math.max(-maxX, Math.min(maxX, relX * 0.28));
+    const y = Math.max(-maxY, Math.min(maxY, relY * 0.35));
+    setIsMagnetActive(true);
+    setMagneticOffset({ x, y });
+  };
+
+  const handleMagneticPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    updateMagneticOffset(e.clientX, e.clientY);
+  };
+
+  const handleMagneticReset = () => {
+    setIsMagnetActive(false);
+    setMagneticOffset({ x: 0, y: 0 });
+  };
 
   return (
     <section className="relative pt-24 pb-14 sm:pt-36 sm:pb-24 px-4 overflow-hidden">
@@ -38,15 +64,41 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onStartTracking }) => 
           1Pavala is the clean, manual expense tracker that runs completely on your device. Zero bank credentials, zero advertisements, and zero monthly subscriptions.
         </p>
 
-        {/* Single Primary CTA & Proof Line */}
+        {/* Single Primary CTA (Magnetic) & Proof Line */}
         <div className="w-full max-w-xs sm:max-w-none flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4 mb-10 sm:mb-14">
-          <button
-            onClick={onStartTracking}
-            className="w-full sm:w-auto bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white rounded-full text-sm sm:text-base font-semibold px-6 py-3.5 sm:px-8 sm:py-4 shadow-[0_4px_20px_rgba(33,75,48,0.35)] transition-all duration-200 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-brand-700"
+          <div
+            onPointerDown={handleMagneticPointer}
+            onPointerMove={handleMagneticPointer}
+            onPointerUp={handleMagneticReset}
+            onPointerCancel={handleMagneticReset}
+            onPointerLeave={handleMagneticReset}
+            className="w-full sm:w-auto inline-flex items-center justify-center p-6 -m-6 touch-none"
           >
-            <span>Start tracking free</span>
-            <ArrowRight size={17} />
-          </button>
+            <button
+              ref={magneticBtnRef}
+              onClick={onStartTracking}
+              style={{
+                transform: `translate3d(${magneticOffset.x}px, ${magneticOffset.y}px, 0) scale(${isMagnetActive ? 1.03 : 1})`,
+                transition: isMagnetActive
+                  ? 'transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease'
+                  : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease',
+              }}
+              className="w-full sm:w-auto min-h-[48px] bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white rounded-full text-sm sm:text-base font-semibold px-7 py-3.5 sm:px-8 sm:py-4 shadow-[0_4px_20px_rgba(33,75,48,0.35)] hover:shadow-[0_10px_32px_rgba(33,75,48,0.48)] flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-brand-700 cursor-pointer will-change-transform"
+            >
+              <span
+                style={{
+                  transform: `translate3d(${magneticOffset.x * 0.4}px, ${magneticOffset.y * 0.4}px, 0)`,
+                  transition: isMagnetActive
+                    ? 'transform 0.08s cubic-bezier(0.22, 1, 0.36, 1)'
+                    : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+                className="inline-flex items-center gap-2"
+              >
+                <span>Start tracking free</span>
+                <ArrowRight size={17} />
+              </span>
+            </button>
+          </div>
 
           <span className="text-[11px] sm:text-xs text-[#8E8E93]">
             No account needed • 100% offline ready
@@ -103,9 +155,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onStartTracking }) => 
           <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-3 sm:pt-4 border-t border-black/[0.05] dark:border-white/[0.08]">
             <button
               onClick={onStartTracking}
-              className="bg-brand-700 text-white rounded-xl py-2 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-sm hover:bg-brand-800 active:scale-98 transition-colors"
+              className="min-h-[44px] bg-brand-700 text-white rounded-xl py-2.5 px-5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-sm hover:bg-brand-800 active:scale-98 transition-colors cursor-pointer"
             >
-              <Plus size={14} />
+              <Plus size={15} />
               <span>Record expense</span>
             </button>
             <div className="bg-black/[0.03] dark:bg-white/[0.06] rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center justify-between">

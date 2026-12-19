@@ -5,10 +5,34 @@ import { computeMonthlyStats, getAvailableMonths } from '../services/finance';
 import { DEFAULT_MONTHLY_BUDGET } from '../constants/categories';
 import { getCurrentMonthKey, generateId } from '../utils/formatters';
 
+const TAB_ORDER: ActiveTab[] = [
+  'dashboard',
+  'transactions',
+  'insights',
+  'budgeting',
+  'summary',
+  'settings',
+];
+
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface ToastItem {
   id: string;
   message: string;
   type: 'success' | 'error' | 'info' | 'warning';
+  action?: ToastAction;
+}
+
+export interface SidebarOrigin {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
 }
 
 interface AppContextType {
@@ -17,6 +41,7 @@ interface AppContextType {
   budgets: Budget[];
   settings: UserSettings;
   activeTab: ActiveTab;
+  navDirection: 'forward' | 'back';
   selectedMonth: string;
   availableMonths: string[];
   isExpenseModalOpen: boolean;
@@ -24,20 +49,22 @@ interface AppContextType {
   toasts: ToastItem[];
   theme: 'light' | 'dark';
   isSidebarOpen: boolean;
+  sidebarOrigin: SidebarOrigin | null;
 
   setActiveTab: (tab: ActiveTab) => void;
   setSelectedMonth: (month: string) => void;
   openAddExpenseModal: () => void;
   openEditExpenseModal: (expense: Expense) => void;
   closeExpenseModal: () => void;
-  toggleTheme: () => void;
-  openSidebar: () => void;
+  toggleTheme: (origin?: { x: number; y: number }) => void;
+  openSidebar: (origin?: SidebarOrigin | null) => void;
   closeSidebar: () => void;
-  toggleSidebar: () => void;
+  toggleSidebar: (origin?: SidebarOrigin | null) => void;
 
   addExpense: (expense: Omit<Expense, 'id' | 'createdAt' | 'updatedAt'>) => void;
   updateExpense: (id: string, expense: Partial<Omit<Expense, 'id' | 'createdAt' | 'updatedAt'>>) => void;
-  deleteExpense: (id: string) => void;
+  deleteExpense: (id: string, options?: { onUndo?: () => void }) => void;
+  restoreExpense: (expense: Expense, index?: number) => void;
 
   addCategory: (category: Omit<Category, 'id'>) => void;
   updateCategory: (id: string, category: Partial<Omit<Category, 'id'>>) => void;
@@ -48,7 +75,7 @@ interface AppContextType {
   resetAllData: () => void;
   importData: (jsonStr: string) => boolean;
   exportData: (format: 'json' | 'csv') => void;
-  showToast: (message: string, type?: ToastItem['type']) => void;
+  showToast: (message: string, type?: ToastItem['type'], action?: ToastAction) => void;
   removeToast: (id: string) => void;
 
   currentMonthKey: string;
@@ -67,12 +94,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [activeTab, setActiveTabState] = useState<ActiveTab>('dashboard');
+  const [navDirection, setNavDirection] = useState<'forward' | 'back'>('forward');
+
+  const setActiveTab = useCallback((nextTab: ActiveTab) => {
+    setActiveTabState((prevTab) => {
+      if (prevTab !== nextTab) {
+        const prevIdx = TAB_ORDER.indexOf(prevTab);
+        const nextIdx = TAB_ORDER.indexOf(nextTab);
+        setNavDirection(nextIdx >= prevIdx ? 'forward' : 'back');
+      }
+      return nextTab;
+    });
+  }, []);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey);
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState<boolean>(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const [sidebarOrigin, setSidebarOrigin] = useState<SidebarOrigin | null>(null);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => StorageService.getTheme());
 
@@ -94,17 +134,62 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     StorageService.setTheme(theme);
   }, [theme, applyThemeToDOM]);
 
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === 'light' ? 'dark' : 'light';
-      applyThemeToDOM(next);
-      return next;
-    });
-  }, [applyThemeToDOM]);
+  const toggleTheme = useCallback((origin?: { x: number; y: number }) => {
+    const nextTheme: 'light' | 'dark' = theme === 'light' ? 'dark' : 'light';
+    const applyNext = () => {
+      applyThemeToDOM(nextTheme);
+      setTheme(nextTheme);
+    };
 
-  const openSidebar = useCallback(() => setIsSidebarOpen(true), []);
+    // Fallback when View Transitions API is unavailable
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+
+    if (!doc.startViewTransition || !origin) {
+      applyNext();
+      return;
+    }
+
+    const x = origin.x;
+    const y = origin.y;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = doc.startViewTransition(() => {
+      applyNext();
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 480,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    }).catch(() => {
+      // Safe fallback if transition is interrupted
+    });
+  }, [theme, applyThemeToDOM]);
+
+  const openSidebar = useCallback((origin?: SidebarOrigin | null) => {
+    if (origin) setSidebarOrigin(origin);
+    setIsSidebarOpen(true);
+  }, []);
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
-  const toggleSidebar = useCallback(() => setIsSidebarOpen((o) => !o), []);
+  const toggleSidebar = useCallback((origin?: SidebarOrigin | null) => {
+    if (origin) setSidebarOrigin(origin);
+    setIsSidebarOpen((o) => !o);
+  }, []);
 
   useEffect(() => {
     const initData = StorageService.initData();
@@ -123,12 +208,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   }, []);
 
-  const showToast = useCallback((message: string, type: ToastItem['type'] = 'info') => {
+  const showToast = useCallback((message: string, type: ToastItem['type'] = 'info', action?: ToastAction) => {
     const id = generateId();
-    setToasts((prev) => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev, { id, message, type, action }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3800);
+    }, action ? 5200 : 3800);
   }, []);
 
   const removeToast = useCallback((id: string) => {
@@ -186,15 +271,38 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Expense updated successfully!', 'success');
   }, [showToast]);
 
-  const deleteExpense = useCallback((id: string) => {
+  const restoreExpense = useCallback((expense: Expense, index?: number) => {
     setExpenses((prev) => {
-      const target = prev.find((e) => e.id === id);
-      const updated = prev.filter((exp) => exp.id !== id);
+      if (prev.some((e) => e.id === expense.id)) return prev;
+      const updated = [...prev];
+      const insertAt = typeof index === 'number' && index >= 0 && index <= updated.length ? index : 0;
+      updated.splice(insertAt, 0, expense);
       StorageService.saveExpenses(updated);
-      showToast(target ? `Deleted expense of ${settings.currencySymbol}${target.amount}` : 'Expense deleted', 'info');
       return updated;
     });
-  }, [settings.currencySymbol, showToast]);
+  }, []);
+
+  const deleteExpense = useCallback((id: string, options?: { onUndo?: () => void }) => {
+    setExpenses((prev) => {
+      const targetIndex = prev.findIndex((e) => e.id === id);
+      if (targetIndex === -1) return prev;
+      const target = prev[targetIndex];
+      const updated = prev.filter((exp) => exp.id !== id);
+      StorageService.saveExpenses(updated);
+      showToast(
+        `Deleted expense of ${settings.currencySymbol}${target.amount}`,
+        'info',
+        {
+          label: 'Undo',
+          onClick: () => {
+            restoreExpense(target, targetIndex);
+            options?.onUndo?.();
+          },
+        }
+      );
+      return updated;
+    });
+  }, [settings.currencySymbol, showToast, restoreExpense]);
 
   const addCategory = useCallback((catData: Omit<Category, 'id'>) => {
     const newCategory: Category = {
@@ -432,6 +540,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     budgets,
     settings,
     activeTab,
+    navDirection,
     selectedMonth,
     availableMonths,
     isExpenseModalOpen,
@@ -439,6 +548,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     toasts,
     theme,
     isSidebarOpen,
+    sidebarOrigin,
     setActiveTab,
     setSelectedMonth,
     openAddExpenseModal,
@@ -451,6 +561,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addExpense,
     updateExpense,
     deleteExpense,
+    restoreExpense,
     addCategory,
     updateCategory,
     deleteCategory,
@@ -471,12 +582,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     budgets,
     settings,
     activeTab,
+    navDirection,
     selectedMonth,
     isExpenseModalOpen,
     editingExpense,
     toasts,
     theme,
     isSidebarOpen,
+    sidebarOrigin,
     setActiveTab,
     setSelectedMonth,
     openAddExpenseModal,
@@ -489,6 +602,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addExpense,
     updateExpense,
     deleteExpense,
+    restoreExpense,
     addCategory,
     updateCategory,
     deleteCategory,

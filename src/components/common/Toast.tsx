@@ -31,13 +31,27 @@ export const ToastContainer: React.FC = () => {
                 {toast.message}
               </span>
             </div>
-            <button
-              onClick={() => removeToast(toast.id)}
-              className="text-white/75 hover:text-white p-1 rounded-lg hover:bg-white/10 active:scale-95 transition-all shrink-0 ml-1"
-              aria-label="Close notification"
-            >
-              <X size={15} />
-            </button>
+            <div className="flex items-center gap-1 shrink-0 ml-1">
+              {toast.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast.action?.onClick();
+                    removeToast(toast.id);
+                  }}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-emerald-200 font-bold text-xs tracking-wide transition-colors cursor-pointer"
+                >
+                  {toast.action.label}
+                </button>
+              )}
+              <button
+                onClick={() => removeToast(toast.id)}
+                className="w-11 h-11 min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-white/75 hover:text-white rounded-xl hover:bg-white/10 active:scale-95 transition-all shrink-0 cursor-pointer"
+                aria-label="Close notification"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
         );
       })}

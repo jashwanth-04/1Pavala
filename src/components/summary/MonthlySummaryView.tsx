@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CategoryIcon } from '../common/CategoryIcon';
+import { MonthPickerPill } from '../common/MonthPickerPill';
+import { ScrollReveal, ScrollCountUp } from '../common/ScrollReveal';
 import {
   formatCurrency,
   formatDateDisplay,
@@ -15,6 +17,7 @@ import {
   ArrowDownRight,
   FileSpreadsheet,
   Printer,
+  Loader2,
 } from 'lucide-react';
 
 export const MonthlySummaryView: React.FC = () => {
@@ -34,46 +37,75 @@ export const MonthlySummaryView: React.FC = () => {
     return aggregateCategoryTotals(monthExpenses, categoryMap, currentMonthStats.totalSpent);
   }, [monthExpenses, currentMonthStats.totalSpent, categoryMap]);
 
+  const [isExporting, setIsExporting] = useState(false);
+
   const handlePrint = () => {
     window.print();
   };
 
+  const handleExportCsv = () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      exportData('csv');
+    } finally {
+      setTimeout(() => setIsExporting(false), 350);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Header and Print/Export action */}
+      {/* Title left, compact stacked buttons right (matching Transaction History) */}
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            Monthly Financial Summary
-          </h2>
-        </div>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight min-w-0">
+          Monthly Financial Summary
+        </h2>
 
-        <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 sm:gap-2 shrink-0 w-[152px] sm:w-[164px] lg:w-auto">
+          <div className="w-full lg:w-auto [&>div]:w-full lg:[&>div]:w-auto [&>div>div]:w-full [&>div>div]:h-9 [&>div>div]:py-0 [&>div>div]:px-3 [&>div>div]:justify-center">
+            <MonthPickerPill />
+          </div>
           <button
             onClick={handlePrint}
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition-colors whitespace-nowrap"
+            className="w-full lg:w-auto h-9 flex items-center justify-center gap-1.5 px-3 sm:px-4 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-full border border-slate-200 shadow-xs transition-colors whitespace-nowrap cursor-pointer"
           >
             <Printer size={13} />
             <span>Print Report</span>
           </button>
           <button
-            onClick={() => exportData('csv')}
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold rounded-xl border border-brand-200 shadow-xs transition-colors whitespace-nowrap"
+            onClick={handleExportCsv}
+            disabled={isExporting || expenses.length === 0}
+            aria-busy={isExporting}
+            className="w-full lg:w-auto h-9 flex items-center justify-center gap-1.5 px-3 sm:px-4 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold rounded-full border border-brand-200 shadow-xs transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            title={expenses.length === 0 ? 'Add at least one expense before exporting' : 'Download CSV'}
           >
-            <FileSpreadsheet size={13} />
-            <span>Export CSV</span>
+            {isExporting ? (
+              <>
+                <Loader2 size={13} className="animate-spin shrink-0" />
+                <span>Exporting...</span>
+              </>
+            ) : (
+              <>
+                <FileSpreadsheet size={13} />
+                <span>Export CSV</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
       {/* Main KPI Stats Card */}
+      <ScrollReveal variant="zoom-mask">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
             Total Spending
           </p>
           <p className="text-2xl font-black text-slate-900 mt-1">
-            {formatCurrency(currentMonthStats.totalSpent, settings.currencySymbol)}
+            <ScrollCountUp
+              value={currentMonthStats.totalSpent}
+              formatter={(v) => formatCurrency(Number(v.toFixed(2)), settings.currencySymbol)}
+            />
           </p>
           <div className="flex items-center gap-1 mt-1 text-xs">
             {currentMonthStats.monthOverMonthDiff > 0 ? (
@@ -98,7 +130,10 @@ export const MonthlySummaryView: React.FC = () => {
             Transactions
           </p>
           <p className="text-2xl font-black text-slate-900 mt-1">
-            {currentMonthStats.expenseCount}
+            <ScrollCountUp
+              value={currentMonthStats.expenseCount}
+              formatter={(v) => String(Math.round(v))}
+            />
           </p>
           <p className="text-xs text-slate-400 mt-1">
             Avg{' '}
@@ -143,8 +178,10 @@ export const MonthlySummaryView: React.FC = () => {
           </p>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Highlights: Largest Expense & Month-Over-Month Comparison */}
+      <ScrollReveal variant="mask-reveal" delayMs={60}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Largest Single Expense Card */}
         <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 flex flex-col justify-between">
@@ -269,8 +306,10 @@ export const MonthlySummaryView: React.FC = () => {
           </div>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Category breakdown table */}
+      <ScrollReveal variant="zoom-out" delayMs={100}>
       <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80">
         <h3 className="text-base font-bold text-slate-900 mb-1">Category Expenditure Audit</h3>
         <p className="text-xs text-slate-500 mb-4">
@@ -317,6 +356,7 @@ export const MonthlySummaryView: React.FC = () => {
           </div>
         )}
       </div>
+      </ScrollReveal>
     </div>
   );
 };

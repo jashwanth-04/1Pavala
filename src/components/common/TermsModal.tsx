@@ -123,27 +123,38 @@ export const TermsModal: React.FC<TermsModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-black/[0.06] dark:border-white/[0.08] bg-black/[0.01] dark:bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:p-5 border-t border-black/[0.06] dark:border-white/[0.08] bg-black/[0.01] dark:bg-white/[0.02] flex flex-col gap-2 shrink-0">
           {canDismiss ? (
             <button
               onClick={onClose}
-              className="w-full py-3 rounded-2xl bg-black/[0.06] dark:bg-white/[0.1] text-xs sm:text-sm font-bold text-[#1C1C1E] dark:text-white hover:bg-black/[0.1] transition-all apple-pressable"
+              className="w-full min-h-[44px] py-3 px-6 rounded-2xl bg-black/[0.06] dark:bg-white/[0.1] text-xs sm:text-sm font-bold text-[#1C1C1E] dark:text-white hover:bg-black/[0.1] transition-all apple-pressable cursor-pointer"
             >
               Close
             </button>
           ) : (
-            <button
-              onClick={handleAgreeAndProceed}
-              disabled={!hasAgreed}
-              className={`w-full py-3.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all apple-pressable shadow-sm ${
-                hasAgreed
-                  ? 'bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] shadow-[#214B30]/30 cursor-pointer active:scale-98'
-                  : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-60'
-              }`}
-            >
-              <Check size={16} strokeWidth={2.5} />
-              <span>Agree &amp; Get Started</span>
-            </button>
+            <>
+              <button
+                onClick={handleAgreeAndProceed}
+                disabled={!hasAgreed}
+                className={`w-full min-h-[44px] py-3 px-6 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all apple-pressable shadow-sm ${
+                  hasAgreed
+                    ? 'bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] shadow-[#214B30]/30 cursor-pointer active:scale-98'
+                    : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-70'
+                }`}
+                aria-describedby={!hasAgreed ? 'terms-disabled-reason' : undefined}
+              >
+                <Check size={16} strokeWidth={2.5} />
+                <span>Agree &amp; Get Started</span>
+              </button>
+              {!hasAgreed && (
+                <p
+                  id="terms-disabled-reason"
+                  className="text-[11px] sm:text-xs text-center text-[#8E8E93] dark:text-[#AEAEB2]"
+                >
+                  Check the consent box above to enable &ldquo;Agree &amp; Get Started&rdquo;.
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>

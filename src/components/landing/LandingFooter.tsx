@@ -24,7 +24,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onOpenApp }) => {
         <nav aria-label="Footer Navigation" className="flex flex-wrap justify-center gap-4 text-xs text-[#8E8E93]">
           <button
             onClick={onOpenApp}
-            className="hover:text-[#1C1C1E] dark:hover:text-white transition-colors"
+            className="min-h-[44px] px-4 py-2 rounded-full hover:text-[#1C1C1E] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             Launch Web App
           </button>

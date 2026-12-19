@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { AppProvider, useApp } from './context/AppContext';
@@ -18,6 +18,7 @@ import { LandingPageView } from './components/landing/LandingPageView';
 import { TermsModal } from './components/common/TermsModal';
 import { FloatingWindowView } from './components/widgets/FloatingWindowView';
 import { useSafeArea } from './hooks/useSafeArea';
+import { useElasticOverscroll } from './hooks/useElasticOverscroll';
 import { ShieldCheck, Globe } from 'lucide-react';
 
 interface AppContentProps {
@@ -27,6 +28,7 @@ interface AppContentProps {
 const AppContent: React.FC<AppContentProps> = ({ onShowLanding }) => {
   const {
     activeTab,
+    navDirection,
     setActiveTab,
     openAddExpenseModal,
     isExpenseModalOpen,
@@ -34,6 +36,9 @@ const AppContent: React.FC<AppContentProps> = ({ onShowLanding }) => {
     isSidebarOpen,
     closeSidebar,
   } = useApp();
+
+  const mainRef = useRef<HTMLElement>(null);
+  useElasticOverscroll(mainRef);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -90,13 +95,18 @@ const AppContent: React.FC<AppContentProps> = ({ onShowLanding }) => {
       <Sidebar onShowLanding={onShowLanding} />
       <Header onShowLanding={onShowLanding} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {activeTab === 'dashboard'    && <DashboardView />}
-        {activeTab === 'transactions' && <TransactionListView />}
-        {activeTab === 'insights'     && <InsightsView />}
-        {activeTab === 'budgeting'    && <BudgetView />}
-        {activeTab === 'summary'      && <MonthlySummaryView />}
-        {activeTab === 'settings'     && <SettingsView />}
+      <main ref={mainRef} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 will-change-transform">
+        <div
+          key={activeTab}
+          className={navDirection === 'forward' ? 'page-slide-forward' : 'page-slide-back'}
+        >
+          {activeTab === 'dashboard'    && <DashboardView />}
+          {activeTab === 'transactions' && <TransactionListView />}
+          {activeTab === 'insights'     && <InsightsView />}
+          {activeTab === 'budgeting'    && <BudgetView />}
+          {activeTab === 'summary'      && <MonthlySummaryView />}
+          {activeTab === 'settings'     && <SettingsView />}
+        </div>
       </main>
 
       <AddEditExpenseModal />
@@ -111,9 +121,9 @@ const AppContent: React.FC<AppContentProps> = ({ onShowLanding }) => {
             {!Capacitor.isNativePlatform() && (
               <button
                 onClick={onShowLanding}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-400/15 text-brand-700 dark:text-emerald-300 hover:bg-emerald-500/20 font-semibold text-xs transition-colors cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-emerald-500/10 dark:bg-emerald-400/15 text-brand-700 dark:text-emerald-300 hover:bg-emerald-500/20 font-semibold text-xs transition-colors cursor-pointer"
               >
-                <Globe size={13} />
+                <Globe size={14} />
                 <span>FAQ &amp; Product Guide</span>
               </button>
             )}

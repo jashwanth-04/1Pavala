@@ -5,7 +5,7 @@ import { PAYMENT_METHODS } from '../../constants/categories';
 import { PaymentMethod } from '../../types';
 import { CategoryIcon } from '../common/CategoryIcon';
 import { getTodayDateString, getDateOffsetString, formatCurrency } from '../../utils/formatters';
-import { PlusCircle, Calendar, CreditCard, FileText, Check } from 'lucide-react';
+import { PlusCircle, Calendar, CreditCard, FileText, Check, Loader2, Trash2 } from 'lucide-react';
 
 export const AddEditExpenseModal: React.FC = () => {
   const {
@@ -16,6 +16,7 @@ export const AddEditExpenseModal: React.FC = () => {
     settings,
     addExpense,
     updateExpense,
+    deleteExpense,
   } = useApp();
 
   const [amount, setAmount] = useState<string>('');
@@ -23,6 +24,7 @@ export const AddEditExpenseModal: React.FC = () => {
   const [date, setDate] = useState<string>(getTodayDateString());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('UPI');
   const [note, setNote] = useState<string>('');
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const [errors, setErrors] = useState<{ amount?: string; category?: string; date?: string }>({});
 
   useEffect(() => {
@@ -41,7 +43,19 @@ export const AddEditExpenseModal: React.FC = () => {
       setNote('');
     }
     setErrors({});
+    setIsSaving(false);
   }, [editingExpense, isExpenseModalOpen, categories]);
+
+  const parsedAmountValue = Number(parseFloat(amount).toFixed(2));
+  const isAmountValid = Boolean(amount && !isNaN(parsedAmountValue) && parsedAmountValue > 0);
+  const isFormValid = isAmountValid && Boolean(categoryId) && Boolean(date);
+  const disabledReason = !isAmountValid
+    ? 'Enter an amount greater than 0 to save.'
+    : !categoryId
+    ? 'Choose a category to save.'
+    : !date
+    ? 'Select a date to save.'
+    : null;
 
   const validate = (): boolean => {
     const newErrors: typeof errors = {};
@@ -65,29 +79,41 @@ export const AddEditExpenseModal: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || isSaving) return;
 
+    setIsSaving(true);
     const parsedAmount = Number(parseFloat(amount).toFixed(2));
 
-    if (editingExpense) {
-      updateExpense(editingExpense.id, {
-        amount: parsedAmount,
-        categoryId,
-        date,
-        paymentMethod: paymentMethod ? (paymentMethod as PaymentMethod) : undefined,
-        note: note.trim() || undefined,
-      });
-    } else {
-      addExpense({
-        amount: parsedAmount,
-        categoryId,
-        date,
-        paymentMethod: paymentMethod ? (paymentMethod as PaymentMethod) : undefined,
-        note: note.trim() || undefined,
-      });
-    }
+    setTimeout(() => {
+      if (editingExpense) {
+        updateExpense(editingExpense.id, {
+          amount: parsedAmount,
+          categoryId,
+          date,
+          paymentMethod: paymentMethod ? (paymentMethod as PaymentMethod) : undefined,
+          note: note.trim() || undefined,
+        });
+      } else {
+        addExpense({
+          amount: parsedAmount,
+          categoryId,
+          date,
+          paymentMethod: paymentMethod ? (paymentMethod as PaymentMethod) : undefined,
+          note: note.trim() || undefined,
+        });
+      }
 
-    closeExpenseModal();
+      setIsSaving(false);
+      closeExpenseModal();
+    }, 150);
+  };
+
+  const handleDeleteCurrent = () => {
+    if (!editingExpense || isSaving) return;
+    if (window.confirm(`Delete expense of ${settings.currencySymbol}${editingExpense.amount}?`)) {
+      deleteExpense(editingExpense.id);
+      closeExpenseModal();
+    }
   };
 
   const setDateShortcut = (offsetDays: number) => {
@@ -194,14 +220,14 @@ export const AddEditExpenseModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDateShortcut(0)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.14] text-slate-600 dark:text-slate-300 transition-colors"
+                className="min-h-[44px] text-xs font-semibold px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.14] text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
               >
                 Today
               </button>
               <button
                 type="button"
                 onClick={() => setDateShortcut(1)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.14] text-slate-600 dark:text-slate-300 transition-colors"
+                className="min-h-[44px] text-xs font-semibold px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.14] text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
               >
                 Yesterday
               </button>
@@ -235,7 +261,7 @@ export const AddEditExpenseModal: React.FC = () => {
                   type="button"
                   key={method}
                   onClick={() => setPaymentMethod(isSelected ? '' : method)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                  className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
                     isSelected
                       ? 'bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] border-[#214B30] dark:border-[#34C759] shadow-xs'
                       : 'bg-slate-50 dark:bg-white/[0.06] text-slate-600 dark:text-[#8E8E93] border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.1]'
@@ -269,21 +295,65 @@ export const AddEditExpenseModal: React.FC = () => {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-          <button
-            type="button"
-            onClick={closeExpenseModal}
-            className="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-sm font-bold bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] hover:opacity-95 shadow-md shadow-[#214B30]/20 dark:shadow-[0_2px_14px_rgba(52,199,89,0.4)] transition-all active:scale-98"
-          >
-            <Check size={16} strokeWidth={2.5} />
-            <span>{editingExpense ? 'Save Changes' : 'Record Expense'}</span>
-          </button>
+        <div className="space-y-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+          {!isFormValid && disabledReason && (
+            <p
+              id="expense-submit-disabled-reason"
+              className="text-xs text-[#8E8E93] dark:text-[#AEAEB2] text-right"
+            >
+              {disabledReason}
+            </p>
+          )}
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={closeExpenseModal}
+              disabled={isSaving}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!isFormValid || isSaving}
+              aria-busy={isSaving}
+              aria-describedby={!isFormValid ? 'expense-submit-disabled-reason' : undefined}
+              className={`min-h-[44px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all ${
+                isFormValid && !isSaving
+                  ? 'bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] hover:opacity-95 shadow-md shadow-[#214B30]/20 dark:shadow-[0_2px_14px_rgba(52,199,89,0.4)] active:scale-98 cursor-pointer'
+                  : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-75'
+              }`}
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 size={16} className="animate-spin shrink-0" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Check size={16} strokeWidth={2.5} />
+                  <span>{editingExpense ? 'Save Changes' : 'Record Expense'}</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {editingExpense && (
+            <div className="pt-3 mt-1 border-t border-red-200/60 dark:border-red-500/20 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-[#8E8E93] dark:text-[#AEAEB2]">
+                Danger zone
+              </span>
+              <button
+                type="button"
+                onClick={handleDeleteCurrent}
+                disabled={isSaving}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-950/50 border border-red-200/70 dark:border-red-500/30 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Trash2 size={15} />
+                <span>Delete Expense</span>
+              </button>
+            </div>
+          )}
         </div>
       </form>
     </Modal>

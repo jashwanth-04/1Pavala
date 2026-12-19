@@ -151,15 +151,27 @@ fun TransactionItem(
                 )
             }
 
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Subtle divider to keep Delete separated from the row tap/edit action
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(28.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+
+            Spacer(modifier = Modifier.width(4.dp))
+
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Delete expense",
                     tint = ErrorRed,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
