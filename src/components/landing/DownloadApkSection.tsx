@@ -114,7 +114,7 @@ export const DownloadApkSection: React.FC = () => {
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 w-full sm:w-auto shrink-0">
               <a
                 href={APK_DIRECT_URL}
-                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 sm:px-8 sm:py-4 rounded-full bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-[0_4px_20px_rgba(33,75,48,0.35)] transition-all duration-200 focus-visible:ring-2 focus-visible:ring-brand-700"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2.5 px-7 py-3.5 sm:px-8 sm:py-4 rounded-full bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-[0_4px_20px_rgba(33,75,48,0.35)] transition-all duration-200 focus-visible:ring-2 focus-visible:ring-brand-700 cursor-pointer"
               >
                 <Download size={18} />
                 <span>Download APK (Direct)</span>
@@ -125,7 +125,7 @@ export const DownloadApkSection: React.FC = () => {
                   href={APK_RELEASE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-white dark:bg-[#1E1E1E] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] active:scale-[0.98] text-xs font-semibold text-[#1C1C1E] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-all"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-white dark:bg-[#1E1E1E] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] active:scale-[0.98] text-xs font-semibold text-[#1C1C1E] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-all cursor-pointer"
                 >
                   <span>GitHub Releases</span>
                   <ExternalLink size={13} className="text-[#8E8E93]" />
@@ -133,7 +133,7 @@ export const DownloadApkSection: React.FC = () => {
 
                 <button
                   onClick={handleCopyLink}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-white dark:bg-[#1E1E1E] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] active:scale-[0.98] text-xs font-semibold text-[#1C1C1E] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-all shrink-0"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-white dark:bg-[#1E1E1E] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] active:scale-[0.98] text-xs font-semibold text-[#1C1C1E] dark:text-white border border-black/[0.08] dark:border-white/[0.1] transition-all shrink-0 cursor-pointer"
                   title="Copy APK download link to send to mobile"
                 >
                   {copied ? (

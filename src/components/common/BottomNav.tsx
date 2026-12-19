@@ -88,11 +88,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onShowLanding }) => {
           ref={activeTabRef}
           onClick={() => setActiveTab(item.id)}
           aria-label={item.label}
-          className="h-9 px-3 rounded-full bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] font-bold text-[11px] flex items-center gap-1 shadow-[0_2px_10px_rgba(33,75,48,0.30)] dark:shadow-[0_2px_12px_rgba(52,199,89,0.40)] shrink-0 transition-all duration-200 active:scale-95 select-none"
+          className="min-h-[44px] py-2.5 px-5 rounded-full bg-[#214B30] dark:bg-[#34C759] text-white dark:text-[#061A0C] font-bold text-xs flex items-center gap-1.5 shadow-[0_2px_10px_rgba(33,75,48,0.30)] dark:shadow-[0_2px_12px_rgba(52,199,89,0.40)] shrink-0 transition-all duration-200 active:scale-95 select-none cursor-pointer"
           aria-current="page"
         >
           <span className="shrink-0">
-            <IconComponent size={15} />
+            <IconComponent size={16} />
           </span>
           <span className="whitespace-nowrap tracking-tight font-bold">
             {item.label}
@@ -107,10 +107,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onShowLanding }) => {
         onClick={() => setActiveTab(item.id)}
         aria-label={item.label}
         title={item.label}
-        className="w-9 h-9 rounded-full bg-black/[0.05] dark:bg-white/[0.09] text-[#8E8E93] dark:text-[#AEAEB2] hover:text-[#1C1C1E] dark:hover:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.16] active:scale-90 flex items-center justify-center shrink-0 transition-all duration-150 select-none"
+        className="min-w-[44px] min-h-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.09] text-[#8E8E93] dark:text-[#AEAEB2] hover:text-[#1C1C1E] dark:hover:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.16] active:scale-90 flex items-center justify-center shrink-0 transition-all duration-150 select-none cursor-pointer"
       >
         <span className="shrink-0">
-          <IconComponent size={15} />
+          <IconComponent size={16} />
         </span>
       </button>
     );
@@ -129,12 +129,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onShowLanding }) => {
           onClick={openAddExpenseModal}
           aria-label="Add expense"
           title="Add expense"
-          className="w-10 h-10 rounded-full bg-[#214B30] dark:bg-[#34C759] hover:bg-[#1A3B26] dark:hover:bg-[#2db850] active:scale-90 text-white dark:text-[#061A0C] flex items-center justify-center shrink-0 shadow-[0_3px_14px_rgba(33,75,48,0.35)] dark:shadow-[0_3px_16px_rgba(52,199,89,0.40)] border border-white/20 dark:border-black/15 transition-transform duration-150"
+          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#214B30] dark:bg-[#34C759] hover:bg-[#1A3B26] dark:hover:bg-[#2db850] active:scale-90 text-white dark:text-[#061A0C] flex items-center justify-center shrink-0 shadow-[0_3px_14px_rgba(33,75,48,0.35)] dark:shadow-[0_3px_16px_rgba(52,199,89,0.40)] border border-white/20 dark:border-black/15 transition-transform duration-150 cursor-pointer"
         >
-          <Plus size={18} strokeWidth={2.6} />
+          <Plus size={19} strokeWidth={2.6} />
         </button>
 
-        <div className="apple-glass bg-white/92 dark:bg-[#1C1C1E]/95 border border-black/[0.08] dark:border-white/[0.14] rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.6)] p-1 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1 touch-pan-x w-[210px] max-w-[215px] shrink-0">
+        <div className="apple-glass bg-white/92 dark:bg-[#1C1C1E]/95 border border-black/[0.08] dark:border-white/[0.14] rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.6)] p-1 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1 touch-pan-x max-w-[235px] shrink">
           {APP_NAV_ITEMS.map((item) => renderTabButton(item))}
         </div>
 
@@ -143,9 +143,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onShowLanding }) => {
             onClick={handleFaqClick}
             aria-label="FAQ & App Guide"
             title="FAQ & App Guide"
-            className="w-10 h-10 rounded-full apple-glass bg-white/92 dark:bg-[#1C1C1E]/95 hover:bg-black/[0.05] dark:hover:bg-white/[0.1] active:scale-90 text-brand-700 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-[0_3px_12px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_14px_rgba(0,0,0,0.5)] border border-black/[0.08] dark:border-white/[0.14] transition-transform duration-150"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full apple-glass bg-white/92 dark:bg-[#1C1C1E]/95 hover:bg-black/[0.05] dark:hover:bg-white/[0.1] active:scale-90 text-brand-700 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-[0_3px_12px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_14px_rgba(0,0,0,0.5)] border border-black/[0.08] dark:border-white/[0.14] transition-transform duration-150 cursor-pointer"
           >
-            <HelpCircle size={18} strokeWidth={2.2} />
+            <HelpCircle size={19} strokeWidth={2.2} />
           </button>
         )}
       </div>

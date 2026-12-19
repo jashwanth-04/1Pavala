@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AppLogo } from '../common/AppLogo';
+import { MorphIcon } from '../common/MorphIcon';
 import { Sun, Moon, ArrowRight, Menu, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -79,32 +80,45 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenApp }) => {
 
           {/* Action Buttons: Clean & Uncongested on Mobile */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Theme Toggle - Desktop only in header, inside drawer on mobile */}
+            {/* Theme Toggle (Expanding label + icon morph) */}
             <button
-              onClick={toggleTheme}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] text-[#1C1C1E] dark:text-white transition-colors active:scale-95 focus-visible:ring-2 focus-visible:ring-brand-700"
+              onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
+              className="group min-w-[44px] min-h-[44px] px-3 sm:px-3.5 sm:hover:px-4 py-2.5 rounded-full flex items-center justify-center gap-0 sm:hover:gap-1.5 sm:focus-visible:gap-1.5 bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] text-[#1C1C1E] dark:text-white text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-brand-700 cursor-pointer overflow-hidden"
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              <MorphIcon
+                isSecond={theme === 'dark'}
+                size={16}
+                first={<Moon size={16} />}
+                second={<Sun size={16} />}
+              />
+              <span className="hidden sm:inline-block max-w-0 opacity-0 sm:group-hover:max-w-[52px] sm:group-hover:opacity-100 sm:group-focus-visible:max-w-[52px] sm:group-focus-visible:opacity-100 overflow-hidden whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                {theme === 'dark' ? 'Light' : 'Dark'}
+              </span>
             </button>
 
             {/* Launch App Primary CTA */}
             <button
               onClick={onOpenApp}
-              className="bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white rounded-full text-xs sm:text-sm font-semibold px-3 py-1.5 sm:px-4 sm:py-2 transition-all duration-200 flex items-center gap-1 shadow-[0_2px_8px_rgba(33,75,48,0.25)] focus-visible:ring-2 focus-visible:ring-brand-700"
+              className="min-h-[44px] bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white rounded-full text-xs sm:text-sm font-semibold px-5 py-2.5 transition-all duration-200 flex items-center gap-1.5 shadow-[0_2px_8px_rgba(33,75,48,0.25)] focus-visible:ring-2 focus-visible:ring-brand-700 cursor-pointer whitespace-nowrap"
             >
               <span>Open App</span>
-              <ArrowRight size={13} className="shrink-0 hidden xs:inline" />
+              <ArrowRight size={14} className="shrink-0 hidden xs:inline" />
             </button>
 
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden w-8 h-8 rounded-full flex items-center justify-center bg-black/[0.04] dark:bg-white/[0.08] text-[#1C1C1E] dark:text-white transition-colors active:scale-95"
+              className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center bg-black/[0.04] dark:bg-white/[0.08] text-[#1C1C1E] dark:text-white transition-colors active:scale-95 cursor-pointer"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X size={17} /> : <Menu size={17} />}
+              <MorphIcon
+                isSecond={mobileMenuOpen}
+                size={18}
+                first={<Menu size={18} />}
+                second={<X size={18} />}
+              />
             </button>
           </div>
         </nav>
@@ -121,11 +135,17 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenApp }) => {
               <div className="flex items-center gap-2">
                 <span className="caption-4 text-[#8E8E93]">Theme</span>
                 <button
-                  onClick={toggleTheme}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-black/[0.05] dark:bg-white/[0.1] text-[#1C1C1E] dark:text-white"
+                  onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
+                  className="min-h-[44px] px-5 py-2.5 rounded-full flex items-center justify-center gap-1.5 bg-black/[0.05] dark:bg-white/[0.1] text-[#1C1C1E] dark:text-white text-xs font-semibold cursor-pointer"
                   aria-label="Toggle theme in menu"
                 >
-                  {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                  <MorphIcon
+                    isSecond={theme === 'dark'}
+                    size={15}
+                    first={<Moon size={15} />}
+                    second={<Sun size={15} />}
+                  />
+                  <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
                 </button>
               </div>
             </div>
@@ -149,7 +169,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenApp }) => {
                 setMobileMenuOpen(false);
                 onOpenApp();
               }}
-              className="button-lg w-full bg-brand-700 text-white rounded-full py-3.5 flex items-center justify-center gap-2 shadow-lg active:scale-98"
+              className="button-lg w-full min-h-[48px] bg-brand-700 text-white rounded-full py-3.5 px-7 flex items-center justify-center gap-2 shadow-lg active:scale-98 cursor-pointer"
             >
               <span>Launch 1Pavala Tracker</span>
               <ArrowRight size={16} />

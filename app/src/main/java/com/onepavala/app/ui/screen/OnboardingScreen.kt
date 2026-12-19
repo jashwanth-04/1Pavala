@@ -1,6 +1,7 @@
 package com.onepavala.app.ui.screen
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -102,12 +105,31 @@ fun OnboardingScreen(onComplete: () -> Unit) {
         Button(
             onClick = vm::completeOnboarding,
             enabled = uiState.name.isNotBlank() && !uiState.isLoading,
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(52.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Get Started", style = MaterialTheme.typography.titleMedium)
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Setting up...", style = MaterialTheme.typography.titleMedium)
+            } else {
+                Text("Get Started", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (uiState.name.isBlank() && !uiState.isLoading) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Enter your name above to enable Get Started.",
+                style = MaterialTheme.typography.labelSmall,
+                color = OnSurfaceVariant
+            )
         }
 
         Spacer(modifier = Modifier.weight(1f))

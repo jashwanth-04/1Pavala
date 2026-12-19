@@ -16,11 +16,17 @@ import {
   Smartphone,
   Database,
   Pencil,
+  Loader2,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
 import { CategoryIcon } from '../common/CategoryIcon';
 import { AppLogo } from '../common/AppLogo';
 import { TermsModal } from '../common/TermsModal';
 import { Modal } from '../common/Modal';
+import { ScrollReveal } from '../common/ScrollReveal';
+import { ExpandableCard } from '../common/ExpandableCard';
+import { MorphIcon } from '../common/MorphIcon';
 
 export const SettingsView: React.FC = () => {
   const {
@@ -54,6 +60,12 @@ export const SettingsView: React.FC = () => {
   const [editCatName, setEditCatName] = useState('');
   const [editCatColor, setEditCatColor] = useState('#3b82f6');
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+
+  // Loading states for rule 04 (show progress inside the button)
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isExportingJson, setIsExportingJson] = useState(false);
+  const [isRestoringJson, setIsRestoringJson] = useState(false);
+  const [isErasingAll, setIsErasingAll] = useState(false);
 
   useEffect(() => {
     if (editingCategory) {
@@ -97,15 +109,45 @@ export const SettingsView: React.FC = () => {
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings({
-      userName: userName.trim(),
-      currencySymbol,
-      thresholds: [
-        parseInt(t1, 10) || 75,
-        parseInt(t2, 10) || 90,
-        parseInt(t3, 10) || 100,
-      ],
-    });
+    if (isSavingProfile) return;
+    setIsSavingProfile(true);
+    setTimeout(() => {
+      updateSettings({
+        userName: userName.trim(),
+        currencySymbol,
+        thresholds: [
+          parseInt(t1, 10) || 75,
+          parseInt(t2, 10) || 90,
+          parseInt(t3, 10) || 100,
+        ],
+      });
+      setIsSavingProfile(false);
+    }, 150);
+  };
+
+  const handleExportJson = () => {
+    if (isExportingJson) return;
+    setIsExportingJson(true);
+    try {
+      exportData('json');
+    } finally {
+      setTimeout(() => setIsExportingJson(false), 350);
+    }
+  };
+
+  const handleEraseAllData = () => {
+    if (isErasingAll) return;
+    if (
+      window.confirm(
+        'Are you sure you want to permanently clear ALL recorded expenses and budgets? This cannot be undone.'
+      )
+    ) {
+      setIsErasingAll(true);
+      setTimeout(() => {
+        resetAllData();
+        setIsErasingAll(false);
+      }, 200);
+    }
   };
 
   const handleCreateCategory = (e: React.FormEvent) => {
@@ -152,12 +194,18 @@ export const SettingsView: React.FC = () => {
       return;
     }
 
+    setIsRestoringJson(true);
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;
       if (content) {
         importData(content);
       }
+      setIsRestoringJson(false);
+    };
+    reader.onerror = () => {
+      setIsRestoringJson(false);
+      showToast('Failed to read backup file', 'error');
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -177,6 +225,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* 1. Apple Account / Identity Card */}
+      <ScrollReveal variant="zoom-mask">
       <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-12 h-12 sm:w-14 sm:h-14 aspect-square rounded-full bg-gradient-to-br from-[#214B30] to-[#3D7D5E] text-white flex items-center justify-center font-black text-lg sm:text-2xl shadow-sm shrink-0">
@@ -196,8 +245,10 @@ export const SettingsView: React.FC = () => {
           <span>Private</span>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* 2. Grouped Section: PREFERENCES */}
+      <ScrollReveal variant="mask-reveal" delayMs={50}>
       <div>
         <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#8E8E93] px-3.5 mb-2">
           Preferences
@@ -311,13 +362,24 @@ export const SettingsView: React.FC = () => {
           </div>
 
           {/* Save Action Footer */}
-          <div className="px-4 py-2.5 bg-slate-50/50 dark:bg-white/[0.02] flex justify-end">
+          <div className="px-4 py-3 bg-slate-50/50 dark:bg-white/[0.02] flex justify-end">
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-[#214B30] hover:bg-[#1A3B26] text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
+              disabled={isSavingProfile}
+              aria-busy={isSavingProfile}
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#214B30] hover:bg-[#1A3B26] text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
             >
-              <Check size={14} strokeWidth={2.5} />
-              <span>Save Preferences</span>
+              {isSavingProfile ? (
+                <>
+                  <Loader2 size={14} className="animate-spin shrink-0" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Check size={14} strokeWidth={2.5} />
+                  <span>Save Preferences</span>
+                </>
+              )}
             </button>
           </div>
         </form>
@@ -325,22 +387,32 @@ export const SettingsView: React.FC = () => {
           Changes will apply instantly across all dashboard calculations and charts.
         </p>
       </div>
+      </ScrollReveal>
 
-      {/* 3. Grouped Section: CATEGORIES */}
-      <div>
-        <div className="flex items-center justify-between px-3.5 mb-2">
-          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#8E8E93]">
+      {/* 3. Grouped Section: CATEGORIES (Expandable in place) */}
+      <ScrollReveal variant="zoom-out" delayMs={80}>
+      <ExpandableCard
+        header={
+          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#8E8E93] px-1">
             Categories ({categories.length})
           </p>
+        }
+        headerRight={
           <button
             onClick={() => setIsAddingCategory(!isAddingCategory)}
-            className="flex items-center gap-1 text-[11px] font-bold text-[#214B30] dark:text-[#34C759] hover:underline"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-bold text-[#214B30] dark:text-[#34C759] hover:bg-brand-500/10 cursor-pointer"
           >
-            <Plus size={13} strokeWidth={2.5} />
+            <MorphIcon
+              isSecond={isAddingCategory}
+              size={14}
+              first={<Plus size={14} strokeWidth={2.5} />}
+              second={<X size={14} strokeWidth={2.5} />}
+            />
             <span>{isAddingCategory ? 'Close' : 'Add Category'}</span>
           </button>
-        </div>
-
+        }
+        contentClassName="pt-2"
+      >
         <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs p-3.5 sm:p-4 space-y-3">
           {/* Add Category Form Sheet */}
           {isAddingCategory && (
@@ -379,31 +451,44 @@ export const SettingsView: React.FC = () => {
                     <span className="text-xs font-mono text-slate-500">{newCatColor}</span>
                   </div>
                 </div>
-                <div className="flex items-end gap-2">
-                  <button
-                    type="submit"
-                    className="px-3.5 py-1.5 bg-[#214B30] hover:bg-[#1A3B26] text-white font-bold text-xs rounded-lg shadow-xs"
-                  >
-                    Add
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsAddingCategory(false)}
-                    className="px-3 py-1.5 bg-slate-200 dark:bg-white/[0.1] text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-lg"
-                  >
-                    Cancel
-                  </button>
+                <div className="flex flex-col justify-end gap-1.5">
+                  <div className="flex items-end gap-2">
+                    <button
+                      type="submit"
+                      disabled={!newCatName.trim()}
+                      aria-describedby={!newCatName.trim() ? 'new-cat-disabled-reason' : undefined}
+                      className={`min-h-[44px] px-5 py-2.5 font-bold text-xs rounded-xl shadow-xs transition-colors ${
+                        newCatName.trim()
+                          ? 'bg-[#214B30] hover:bg-[#1A3B26] text-white cursor-pointer'
+                          : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-75'
+                      }`}
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingCategory(false)}
+                      className="min-h-[44px] px-5 py-2.5 bg-slate-200 dark:bg-white/[0.1] text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  {!newCatName.trim() && (
+                    <p id="new-cat-disabled-reason" className="text-[11px] text-[#8E8E93] dark:text-[#AEAEB2]">
+                      Enter a category name to add.
+                    </p>
+                  )}
                 </div>
               </div>
             </form>
           )}
 
           {/* Categories Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 dark:bg-white/[0.04] border border-slate-100 dark:border-white/[0.04] hover:border-slate-200 dark:hover:border-white/[0.08] transition-all"
+                className="flex flex-col gap-2 p-3 rounded-xl bg-slate-50/70 dark:bg-white/[0.04] border border-slate-100 dark:border-white/[0.04] hover:border-slate-200 dark:hover:border-white/[0.08] transition-all"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <CategoryIcon category={cat} size="sm" />
@@ -420,24 +505,24 @@ export const SettingsView: React.FC = () => {
                 </div>
 
                 {cat.isCustom && (
-                  <div className="flex items-center gap-0.5 shrink-0">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
                     <button
                       type="button"
                       onClick={() => setEditingCategory(cat)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-[#214B30] dark:hover:text-[#34C759] hover:bg-slate-200/60 dark:hover:bg-white/[0.08] active:scale-95 transition-all"
-                      title={`Edit ${cat.name}`}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#214B30] dark:hover:text-[#34C759] hover:bg-slate-200/60 dark:hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer"
                       aria-label={`Edit ${cat.name}`}
                     >
                       <Pencil size={13} />
+                      <span>Edit</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setCategoryToDelete(cat)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 active:scale-95 transition-all"
-                      title={`Delete ${cat.name}`}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-red-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 active:scale-95 transition-all cursor-pointer"
                       aria-label={`Delete ${cat.name}`}
                     >
                       <Trash2 size={13} />
+                      <span>Delete</span>
                     </button>
                   </div>
                 )}
@@ -445,14 +530,19 @@ export const SettingsView: React.FC = () => {
             ))}
           </div>
         </div>
-      </div>
+      </ExpandableCard>
+      </ScrollReveal>
 
-      {/* 4. Grouped Section: DATA & STORAGE */}
-      <div>
-        <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#8E8E93] px-3.5 mb-2">
-          Data &amp; Storage
-        </p>
-
+      {/* 4. Grouped Section: DATA & STORAGE (Expandable in place) */}
+      <ScrollReveal variant="mask-reveal" delayMs={100}>
+      <ExpandableCard
+        header={
+          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#8E8E93] px-1">
+            Data &amp; Storage
+          </p>
+        }
+        contentClassName="pt-2"
+      >
         <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
           {/* Row: Storage Engine Status */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:py-3.5">
@@ -520,16 +610,18 @@ export const SettingsView: React.FC = () => {
           {/* Row: Export Backup (JSON) */}
           <button
             type="button"
-            onClick={() => exportData('json')}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 sm:py-3.5 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors text-left"
+            onClick={handleExportJson}
+            disabled={isExportingJson}
+            aria-busy={isExportingJson}
+            className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 sm:py-3.5 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors text-left cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Download size={15} />
+                {isExportingJson ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
               </div>
               <div>
                 <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Export JSON Backup
+                  {isExportingJson ? 'Exporting JSON Backup...' : 'Export JSON Backup'}
                 </p>
                 <p className="text-[10px] text-slate-400 dark:text-[#8E8E93]">
                   Download a full offline JSON snapshot of your data
@@ -540,14 +632,14 @@ export const SettingsView: React.FC = () => {
           </button>
 
           {/* Row: Restore Backup (JSON) */}
-          <label className="w-full flex items-center justify-between gap-3 px-4 py-3 sm:py-3.5 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors cursor-pointer text-left">
+          <label className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 sm:py-3.5 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors cursor-pointer text-left">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Upload size={15} />
+                {isRestoringJson ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
               </div>
               <div>
                 <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Restore from JSON Backup
+                  {isRestoringJson ? 'Restoring Backup...' : 'Restore from JSON Backup'}
                 </p>
                 <p className="text-[10px] text-slate-400 dark:text-[#8E8E93]">
                   Import expenses and category data from a backup file
@@ -560,42 +652,51 @@ export const SettingsView: React.FC = () => {
               accept=".json,application/json,text/plain,*/*"
               onChange={handleFileUpload}
               className="hidden"
+              disabled={isRestoringJson}
             />
           </label>
-
-          {/* Row: Clear All Data */}
-          <button
-            type="button"
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Are you sure you want to permanently clear ALL recorded expenses and budgets? This cannot be undone.'
-                )
-              ) {
-                resetAllData();
-              }
-            }}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 sm:py-3.5 hover:bg-red-50/50 dark:hover:bg-red-950/20 transition-colors text-left group"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-[#FF3B30] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Trash2 size={15} />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm font-semibold text-[#FF3B30]">
-                  Erase All Data
-                </p>
-                <p className="text-[10px] text-slate-400 dark:text-[#8E8E93]">
-                  Permanently delete all expenses, custom categories, and budgets
-                </p>
-              </div>
-            </div>
-            <ChevronRight size={16} className="text-red-400 shrink-0" />
-          </button>
         </div>
         <p className="text-[11px] text-slate-400 dark:text-[#8E8E93] px-3.5 mt-1.5">
           Your data lives strictly inside your browser's local sandbox. Keep periodic JSON exports to prevent data loss.
         </p>
+      </ExpandableCard>
+      </ScrollReveal>
+
+      {/* 4b. Separated DANGER ZONE (Rule 06: keep Delete away from main actions) */}
+      <div>
+        <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-red-500 dark:text-red-400 px-3.5 mb-2 flex items-center gap-1.5">
+          <AlertTriangle size={13} />
+          <span>Danger Zone</span>
+        </p>
+        <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-red-200/80 dark:border-red-500/30 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold text-[#FF3B30]">
+              Erase All Data
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-[#8E8E93] mt-0.5">
+              Permanently delete all expenses, custom categories, and budgets. This cannot be undone.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleEraseAllData}
+            disabled={isErasingAll}
+            aria-busy={isErasingAll}
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-[#FF3B30] text-xs font-bold border border-red-200/80 dark:border-red-500/30 transition-colors shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isErasingAll ? (
+              <>
+                <Loader2 size={15} className="animate-spin shrink-0" />
+                <span>Erasing...</span>
+              </>
+            ) : (
+              <>
+                <Trash2 size={15} />
+                <span>Erase All Data</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* 5. Grouped Section: PRIVACY PLEDGE */}
@@ -618,7 +719,7 @@ export const SettingsView: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsTermsModalOpen(true)}
-            className="w-full mt-2 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between text-xs font-semibold text-[#214B30] dark:text-[#34C759] hover:underline cursor-pointer"
+            className="w-full min-h-[44px] mt-2 py-2.5 px-5 rounded-xl border-t border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between text-xs font-semibold text-[#214B30] dark:text-[#34C759] hover:bg-black/[0.02] dark:hover:bg-white/[0.04] hover:underline cursor-pointer"
           >
             <span>Read Terms of Service &amp; Privacy Notice</span>
             <ChevronRight size={14} />
@@ -677,20 +778,33 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingCategory(null)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14] transition-all"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#214B30] hover:bg-[#1A3B26] text-white shadow-xs transition-all active:scale-95"
-              >
-                Save Changes
-              </button>
+            <div className="space-y-2 pt-2">
+              {!editCatName.trim() && (
+                <p id="edit-cat-disabled-reason" className="text-[11px] text-[#8E8E93] dark:text-[#AEAEB2] text-right">
+                  Enter a category name to save changes.
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingCategory(null)}
+                  className="min-h-[44px] px-5 py-2.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14] transition-all cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!editCatName.trim()}
+                  aria-describedby={!editCatName.trim() ? 'edit-cat-disabled-reason' : undefined}
+                  className={`min-h-[44px] px-5 py-2.5 text-xs font-bold rounded-xl shadow-xs transition-all active:scale-95 ${
+                    editCatName.trim()
+                      ? 'bg-[#214B30] hover:bg-[#1A3B26] text-white cursor-pointer'
+                      : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-75'
+                  }`}
+                >
+                  Save Changes
+                </button>
+              </div>
             </div>
           </form>
         </Modal>
@@ -714,18 +828,18 @@ export const SettingsView: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setCategoryToDelete(null)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14] transition-all"
+                className="min-h-[44px] px-5 py-2.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14] transition-all cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteCategory}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-xs transition-all active:scale-95"
+                className="min-h-[44px] px-5 py-2.5 text-xs font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-xs transition-all active:scale-95 cursor-pointer"
               >
                 Delete Category
               </button>

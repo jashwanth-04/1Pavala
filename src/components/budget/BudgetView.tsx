@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { BudgetProgressBar } from '../charts/BudgetProgressBar';
 import { CategoryIcon } from '../common/CategoryIcon';
+import { MonthPickerPill } from '../common/MonthPickerPill';
+import { ScrollReveal, ScrollCountUp } from '../common/ScrollReveal';
 import { formatCurrency, getMonthLabel } from '../../utils/formatters';
 import {
   Edit3,
@@ -10,6 +12,7 @@ import {
   TrendingDown,
   Sparkles,
   Save,
+  Loader2,
 } from 'lucide-react';
 
 export const BudgetView: React.FC = () => {
@@ -25,6 +28,10 @@ export const BudgetView: React.FC = () => {
 
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const [newBudgetAmount, setNewBudgetAmount] = useState(String(currentMonthStats.budget));
+  const [isSavingBudget, setIsSavingBudget] = useState(false);
+
+  const parsedBudget = parseFloat(newBudgetAmount);
+  const isBudgetValid = Boolean(newBudgetAmount && !isNaN(parsedBudget) && parsedBudget > 0);
 
   const [yearStr, monthStr] = selectedMonth.split('-');
   const year = parseInt(yearStr, 10);
@@ -67,78 +74,107 @@ export const BudgetView: React.FC = () => {
 
   const handleSaveBudget = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = parseFloat(newBudgetAmount);
-    if (!isNaN(parsed) && parsed > 0) {
-      setBudget(selectedMonth, parsed);
+    if (!isBudgetValid || isSavingBudget) return;
+    setIsSavingBudget(true);
+    setTimeout(() => {
+      setBudget(selectedMonth, parsedBudget);
+      setIsSavingBudget(false);
       setIsEditingBudget(false);
-    }
+    }, 150);
   };
 
   return (
     <div className="space-y-6">
-      {/* Title */}
+      {/* Title left, compact stacked buttons right (matching Transaction History) */}
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            Monthly Budget Plan
-          </h2>
-        </div>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight min-w-0">
+          Monthly Budget Plan
+        </h2>
 
-        <div className="shrink-0">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 sm:gap-2 shrink-0 w-[152px] sm:w-[164px] lg:w-auto">
+          <div className="w-full lg:w-auto [&>div]:w-full lg:[&>div]:w-auto [&>div>div]:w-full [&>div>div]:h-9 [&>div>div]:py-0 [&>div>div]:px-3 [&>div>div]:justify-center">
+            <MonthPickerPill />
+          </div>
+
           {!isEditingBudget ? (
             <button
               onClick={() => {
                 setNewBudgetAmount(String(currentMonthStats.budget));
                 setIsEditingBudget(true);
               }}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md shadow-brand-600/25 transition-all whitespace-nowrap"
+              className="w-full lg:w-auto h-9 flex items-center justify-center gap-1.5 px-3 sm:px-4 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-full shadow-sm shadow-brand-600/25 transition-all whitespace-nowrap cursor-pointer"
             >
-              <Edit3 size={14} />
-              <span>Adjust Budget Limit</span>
+              <Edit3 size={13} />
+              <span>Adjust Limit</span>
             </button>
           ) : (
-            <form onSubmit={handleSaveBudget} className="flex items-center gap-1.5 sm:gap-2">
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs sm:text-sm">
-                  {settings.currencySymbol}
-                </span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={newBudgetAmount}
-                  onChange={(e) => {
-                    const val = e.target.value.replace(/,/g, '.');
-                    if (val === '' || /^\d*\.?\d{0,2}$/.test(val)) {
-                      setNewBudgetAmount(val);
-                    }
-                  }}
-                  placeholder="10000"
-                  className="w-24 sm:w-36 pl-6 sm:pl-7 pr-2 py-1 sm:py-1.5 bg-white dark:bg-[#2C2C2E] border border-brand-500 rounded-xl text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-brand-200 dark:focus:ring-brand-800"
-                />
+            <form onSubmit={handleSaveBudget} className="flex flex-col items-stretch lg:items-end gap-1.5 w-full lg:w-auto">
+              <div className="flex flex-wrap items-center justify-stretch lg:justify-end gap-1.5">
+                <div className="relative flex-1 lg:flex-none">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
+                    {settings.currencySymbol}
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={newBudgetAmount}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/,/g, '.');
+                      if (val === '' || /^\d*\.?\d{0,2}$/.test(val)) {
+                        setNewBudgetAmount(val);
+                      }
+                    }}
+                    placeholder="10000"
+                    className="min-h-[38px] w-full lg:w-32 pl-6 pr-2 py-1.5 bg-white dark:bg-[#2C2C2E] border border-brand-500 rounded-xl text-xs font-extrabold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-brand-200 dark:focus:ring-brand-800"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={!isBudgetValid || isSavingBudget}
+                  aria-busy={isSavingBudget}
+                  aria-describedby={!isBudgetValid ? 'budget-disabled-reason' : undefined}
+                  className={`flex-1 lg:flex-none min-h-[38px] flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-colors ${
+                    isBudgetValid && !isSavingBudget
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                      : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-75'
+                  }`}
+                >
+                  {isSavingBudget ? (
+                    <>
+                      <Loader2 size={13} className="animate-spin shrink-0" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save size={13} />
+                      <span>Save</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingBudget(false)}
+                  disabled={isSavingBudget}
+                  className="flex-1 lg:flex-none min-h-[38px] px-3 py-1.5 bg-slate-100 dark:bg-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.12] text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
               </div>
-              <button
-                type="submit"
-                className="flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
-              >
-                <Save size={13} />
-                <span>Save</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsEditingBudget(false)}
-                className="px-2 sm:px-2.5 py-1 sm:py-1.5 bg-slate-100 dark:bg-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.12] text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl transition-colors"
-              >
-                Cancel
-              </button>
+              {!isBudgetValid && (
+                <p id="budget-disabled-reason" className="text-[11px] text-[#8E8E93] dark:text-[#AEAEB2]">
+                  Enter a budget limit greater than 0 to save.
+                </p>
+              )}
             </form>
           )}
         </div>
       </div>
 
       {/* Main Budget Card */}
+      <ScrollReveal variant="zoom-mask">
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/80 space-y-6">
         <BudgetProgressBar
           budget={currentMonthStats.budget}
@@ -199,8 +235,10 @@ export const BudgetView: React.FC = () => {
           </div>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Threshold Guide */}
+      <ScrollReveal variant="mask-reveal" delayMs={60}>
       <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
           Budget Alert Threshold System
@@ -237,8 +275,10 @@ export const BudgetView: React.FC = () => {
           </div>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Category Spending against budget */}
+      <ScrollReveal variant="zoom-out" delayMs={100}>
       <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80">
         <h3 className="text-base font-bold text-slate-900 mb-1">Category Spending Analysis</h3>
         <p className="text-xs text-slate-500 mb-4">
@@ -282,6 +322,7 @@ export const BudgetView: React.FC = () => {
           })}
         </div>
       </div>
+      </ScrollReveal>
     </div>
   );
 };

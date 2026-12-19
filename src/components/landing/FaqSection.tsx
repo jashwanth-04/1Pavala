@@ -74,7 +74,7 @@ export const FaqSection: React.FC = () => {
             <div key={faq.q} className="transition-colors">
               <button
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="w-full py-3.5 sm:py-4 px-4 sm:px-6 text-left flex items-center justify-between gap-3 focus-visible:outline-hidden focus-visible:bg-black/[0.02] dark:focus-visible:bg-white/[0.04]"
+                className="w-full min-h-[48px] py-3.5 sm:py-4 px-5 sm:px-6 text-left flex items-center justify-between gap-3 focus-visible:outline-hidden focus-visible:bg-black/[0.02] dark:focus-visible:bg-white/[0.04] cursor-pointer"
                 aria-expanded={isOpen}
               >
                 <span className="text-xs sm:text-sm md:text-base font-semibold text-[#1C1C1E] dark:text-white leading-snug">

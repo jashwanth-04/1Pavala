@@ -1,17 +1,19 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CategoryIcon } from '../common/CategoryIcon';
-import { formatCurrency, formatDateDisplay, getMonthLabel } from '../../utils/formatters';
+import { SwipeableTransactionRow } from './SwipeableTransactionRow';
+import { ScrollReveal, ScrollCountUp } from '../common/ScrollReveal';
+import { formatCurrency, getMonthLabel } from '../../utils/formatters';
 import { PAYMENT_METHODS } from '../../constants/categories';
 import {
   Search,
   Filter,
   ArrowUpDown,
   Plus,
-  Trash2,
   Download,
   Receipt,
   X,
+  Loader2,
 } from 'lucide-react';
 import { Expense, SortField, SortOrder } from '../../types';
 
@@ -26,14 +28,76 @@ export const TransactionListView: React.FC = () => {
     deleteExpense,
     exportData,
     availableMonths,
+    currentMonthKey,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey);
   const [selectedMethod, setSelectedMethod] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortField>('date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [isExporting, setIsExporting] = useState(false);
+  const [exitingIds, setExitingIds] = useState<Set<string>>(() => new Set());
+  const [restoringIds, setRestoringIds] = useState<Set<string>>(() => new Set());
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const prevTopsRef = useRef<Map<string, number>>(new Map());
+
+  const capturePositions = useCallback(() => {
+    const container = listRef.current;
+    if (!container) return;
+    const next = new Map<string, number>();
+    container.querySelectorAll<HTMLElement>('[data-tx-id]').forEach((el) => {
+      const id = el.dataset.txId;
+      if (id) next.set(id, el.getBoundingClientRect().top);
+    });
+    prevTopsRef.current = next;
+  }, []);
+
+  const handleAnimatedDelete = useCallback(
+    (target: Expense) => {
+      setExitingIds((prev) => {
+        const next = new Set(prev);
+        next.add(target.id);
+        return next;
+      });
+      window.setTimeout(() => {
+        deleteExpense(target.id, {
+          onUndo: () => {
+            setRestoringIds((prev) => {
+              const next = new Set(prev);
+              next.add(target.id);
+              return next;
+            });
+            window.setTimeout(() => {
+              setRestoringIds((prev) => {
+                const next = new Set(prev);
+                next.delete(target.id);
+                return next;
+              });
+            }, 420);
+          },
+        });
+        setExitingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(target.id);
+          return next;
+        });
+      }, 240);
+    },
+    [deleteExpense]
+  );
+
+  const handleExportCsv = () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      exportData('csv');
+    } finally {
+      setTimeout(() => setIsExporting(false), 350);
+    }
+  };
 
   // Filter & Sort
   const filteredExpenses = useMemo(() => {
@@ -82,16 +146,17 @@ export const TransactionListView: React.FC = () => {
   }, [filteredExpenses]);
 
   const hasActiveFilters =
-    searchQuery !== '' || selectedCategory !== 'ALL' || selectedMonth !== 'ALL' || selectedMethod !== 'ALL';
+    searchQuery !== '' || selectedCategory !== 'ALL' || selectedMonth !== currentMonthKey || selectedMethod !== 'ALL';
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('ALL');
-    setSelectedMonth('ALL');
+    setSelectedMonth(currentMonthKey);
     setSelectedMethod('ALL');
   };
 
   const toggleSort = (field: SortField) => {
+    capturePositions();
     if (sortBy === field) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
@@ -99,6 +164,47 @@ export const TransactionListView: React.FC = () => {
       setSortOrder('desc');
     }
   };
+
+  // FLIP animation: smoothly glide rows when sort order changes
+  useLayoutEffect(() => {
+    const container = listRef.current;
+    const prevTops = prevTopsRef.current;
+    if (!container || prevTops.size === 0) return;
+
+    const nodes = container.querySelectorAll<HTMLElement>('[data-tx-id]');
+    const animating: HTMLElement[] = [];
+
+    nodes.forEach((el) => {
+      const id = el.dataset.txId;
+      if (!id) return;
+      const oldTop = prevTops.get(id);
+      if (oldTop === undefined) return;
+      const newTop = el.getBoundingClientRect().top;
+      const deltaY = oldTop - newTop;
+      if (Math.abs(deltaY) < 1) return;
+
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      animating.push(el);
+    });
+
+    if (animating.length > 0) {
+      // Force reflow once so browsers commit the inverted start transform
+      container.getBoundingClientRect();
+      animating.forEach((el) => {
+        el.style.transition = 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = 'translate3d(0, 0, 0)';
+      });
+      window.setTimeout(() => {
+        animating.forEach((el) => {
+          el.style.transition = '';
+          el.style.transform = '';
+        });
+      }, 360);
+    }
+
+    prevTopsRef.current = new Map();
+  }, [filteredExpenses, sortBy, sortOrder]);
 
   return (
     <div className="space-y-6">
@@ -110,24 +216,40 @@ export const TransactionListView: React.FC = () => {
           </h2>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 sm:gap-2 shrink-0 w-[152px] sm:w-[164px] lg:w-auto">
           <button
-            onClick={() => exportData('csv')}
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition-colors whitespace-nowrap"
-            title="Download CSV"
+            onClick={handleExportCsv}
+            disabled={isExporting || expenses.length === 0}
+            aria-busy={isExporting}
+            className="w-full lg:w-auto h-9 flex items-center justify-center gap-1.5 px-3 sm:px-4 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-full border border-slate-200 shadow-xs transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            title={expenses.length === 0 ? 'Add at least one expense before exporting' : 'Download CSV'}
           >
-            <Download size={13} />
-            <span>Export CSV</span>
+            {isExporting ? (
+              <>
+                <Loader2 size={13} className="animate-spin shrink-0" />
+                <span>Exporting...</span>
+              </>
+            ) : (
+              <>
+                <Download size={13} />
+                <span>Export CSV</span>
+              </>
+            )}
           </button>
           <button
             onClick={openAddExpenseModal}
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl shadow-md shadow-brand-600/25 transition-all whitespace-nowrap"
+            className="w-full lg:w-auto h-9 flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3 sm:px-4 rounded-full shadow-sm shadow-brand-600/25 transition-all whitespace-nowrap cursor-pointer"
           >
-            <Plus size={15} strokeWidth={2.5} />
+            <Plus size={14} strokeWidth={2.5} />
             <span>Add Expense</span>
           </button>
         </div>
       </div>
+      {expenses.length === 0 && (
+        <p className="text-xs text-[#8E8E93] dark:text-[#AEAEB2] -mt-4 text-right">
+          Export CSV is disabled until you record at least one expense.
+        </p>
+      )}
 
       {/* Filter and Search Bar Card */}
       <div className="bg-white rounded-2xl p-3.5 sm:p-5 shadow-xs border border-slate-200/80 space-y-3 sm:space-y-4">
@@ -144,9 +266,10 @@ export const TransactionListView: React.FC = () => {
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+              aria-label="Clear search"
             >
-              <X size={14} />
+              <X size={16} />
             </button>
           )}
         </div>
@@ -160,17 +283,17 @@ export const TransactionListView: React.FC = () => {
               onChange={(e) => setSelectedMonth(e.target.value)}
               className="w-full px-2 sm:px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700 font-medium focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-100 focus:border-brand-500 cursor-pointer truncate"
             >
-              <option value="ALL">Month</option>
+              <option value="ALL">All Months</option>
               {availableMonths.map((m) => (
                 <option key={m} value={m}>
-                  {getMonthLabel(m)}
+                  {getMonthLabel(m)} {m === currentMonthKey ? '• Current' : ''}
                 </option>
               ))}
             </select>
           </div>
 
           {/* Category filter */}
-          <div>
+          <div className="flex flex-col items-center">
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
@@ -183,6 +306,15 @@ export const TransactionListView: React.FC = () => {
                 </option>
               ))}
             </select>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-1 text-[11px] font-semibold text-brand-700 dark:text-[#34C759] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
 
           {/* Payment method filter */}
@@ -211,7 +343,7 @@ export const TransactionListView: React.FC = () => {
             </span>
             <button
               onClick={() => toggleSort('date')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+              className={`min-h-[44px] px-5 py-2.5 rounded-xl font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 sortBy === 'date'
                   ? 'bg-[#214B30] text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.12]'
@@ -221,7 +353,7 @@ export const TransactionListView: React.FC = () => {
             </button>
             <button
               onClick={() => toggleSort('amount')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+              className={`min-h-[44px] px-5 py-2.5 rounded-xl font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 sortBy === 'amount'
                   ? 'bg-[#214B30] text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.12]'
@@ -231,7 +363,7 @@ export const TransactionListView: React.FC = () => {
             </button>
             <button
               onClick={() => toggleSort('category')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+              className={`min-h-[44px] px-5 py-2.5 rounded-xl font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 sortBy === 'category'
                   ? 'bg-[#214B30] text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.12]'
@@ -240,29 +372,41 @@ export const TransactionListView: React.FC = () => {
               Category {sortBy === 'category' && (sortOrder === 'asc' ? '↑' : '↓')}
             </button>
           </div>
-
-          {/* Expenses found & Total (Second) */}
-          <div className="flex items-center gap-2 text-slate-600 flex-wrap">
-            <span className="font-semibold text-slate-900">{filteredExpenses.length}</span> expenses found
-            <span className="text-slate-300">•</span>
-            <span>Total: </span>
-            <span className="font-bold text-slate-900">
-              {formatCurrency(totalFilteredAmount, settings.currencySymbol)}
-            </span>
-
-            {hasActiveFilters && (
-              <button
-                onClick={resetFilters}
-                className="ml-2 inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 font-semibold underline"
-              >
-                Clear Filters
-              </button>
-            )}
-          </div>
         </div>
       </div>
 
+      {/* Dedicated Summary Bar right above transactions */}
+      <ScrollReveal variant="mask-reveal">
+        <div className="bg-white dark:bg-[#1C1C1E] rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 shadow-xs border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-[#8E8E93] uppercase tracking-wider">
+              Transactions:
+            </span>
+            <ScrollCountUp
+              value={filteredExpenses.length}
+              formatter={(v) => String(Math.round(v))}
+              className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white"
+            />
+          </div>
+
+          <div className="flex items-baseline gap-2 shrink-0">
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-[#8E8E93] uppercase tracking-wider">
+              Total:
+            </span>
+            <ScrollCountUp
+              value={totalFilteredAmount}
+              formatter={(v) => formatCurrency(Number(v.toFixed(2)), settings.currencySymbol)}
+              className="text-lg sm:text-xl font-extrabold text-[#214B30] dark:text-[#34C759]"
+            />
+          </div>
+        </div>
+        <p className="lg:hidden text-[11px] text-[#8E8E93] text-right mt-1.5 pr-1">
+          Swipe any transaction left to delete
+        </p>
+      </ScrollReveal>
+
       {/* Transaction List */}
+      <ScrollReveal variant="zoom-mask">
       <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
         {filteredExpenses.length === 0 ? (
           <div className="py-14 px-4 text-center flex flex-col items-center">
@@ -278,14 +422,14 @@ export const TransactionListView: React.FC = () => {
             {hasActiveFilters ? (
               <button
                 onClick={resetFilters}
-                className="mt-4 px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl"
+                className="mt-4 min-h-[44px] px-5 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
               >
                 Reset Filters
               </button>
             ) : (
               <button
                 onClick={openAddExpenseModal}
-                className="mt-4 flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-xs"
+                className="mt-4 min-h-[44px] flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-xs cursor-pointer"
               >
                 <Plus size={16} />
                 <span>Add First Expense</span>
@@ -293,88 +437,23 @@ export const TransactionListView: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
-            {filteredExpenses.map((exp) => {
-              const cat = categoryMap.get(exp.categoryId);
-
-              return (
-                <div
-                  key={exp.id}
-                  onClick={() => openEditExpenseModal(exp)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openEditExpenseModal(exp);
-                    }
-                  }}
-                  className="p-3.5 sm:p-4 sm:px-6 hover:bg-slate-50/80 active:bg-slate-100/80 transition-colors flex items-center justify-between gap-3 cursor-pointer group select-none"
-                >
-                  {/* Left: Icon & Details */}
-                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                    <CategoryIcon category={cat} size="lg" />
-                    <div className="min-w-0">
-                      <div className="font-bold text-slate-900 text-sm sm:text-base truncate">
-                        {cat?.name || exp.categoryId}
-                      </div>
-
-                      {/* Description: Date and payment type beside each other */}
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                        <span className="font-medium text-slate-600">
-                          {formatDateDisplay(exp.date)}
-                        </span>
-                        {exp.paymentMethod && (
-                          <>
-                            <span className="text-slate-300">•</span>
-                            <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold text-[10px]">
-                              {exp.paymentMethod}
-                            </span>
-                          </>
-                        )}
-                        {exp.note && (
-                          <>
-                            <span className="text-slate-300">•</span>
-                            <span className="truncate max-w-[150px] sm:max-w-[280px] text-slate-500 italic">
-                              "{exp.note}"
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: Amount & Delete button (Row click opens edit modal) */}
-                  <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-                    <span className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                      {formatCurrency(exp.amount, settings.currencySymbol)}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (
-                          window.confirm(
-                            `Delete expense of ${settings.currencySymbol}${exp.amount}?`
-                          )
-                        ) {
-                          deleteExpense(exp.id);
-                        }
-                      }}
-                      className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                      title="Delete expense"
-                      aria-label="Delete expense"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+          <div ref={listRef} className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+            {filteredExpenses.map((exp) => (
+              <SwipeableTransactionRow
+                key={exp.id}
+                expense={exp}
+                category={categoryMap.get(exp.categoryId)}
+                currencySymbol={settings.currencySymbol}
+                onEdit={openEditExpenseModal}
+                onDelete={handleAnimatedDelete}
+                isExiting={exitingIds.has(exp.id)}
+                isRestoring={restoringIds.has(exp.id)}
+              />
+            ))}
           </div>
         )}
       </div>
+      </ScrollReveal>
     </div>
   );
 };

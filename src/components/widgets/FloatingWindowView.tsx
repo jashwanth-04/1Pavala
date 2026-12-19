@@ -6,12 +6,13 @@ import { formatCurrency, getTodayDateString, formatDateDisplay } from '../../uti
 import { PaymentMethod, Expense } from '../../types';
 import { PAYMENT_METHODS } from '../../constants/categories';
 import { CategoryIcon } from '../common/CategoryIcon';
-import { 
-  Plus, 
-  Clock, 
-  X, 
-  Check, 
-  Receipt
+import {
+  Plus,
+  Clock,
+  X,
+  Check,
+  Receipt,
+  Loader2,
 } from 'lucide-react';
 
 interface FloatingWindowViewProps {
@@ -34,6 +35,9 @@ export const FloatingWindowView: React.FC<FloatingWindowViewProps> = ({ initialA
   const [note, setNote] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSaved, setIsSaved] = useState<boolean>(false);
+
+  const parsedAmountValue = Number(parseFloat(amount).toFixed(2));
+  const isAmountValid = Boolean(amount && !isNaN(parsedAmountValue) && parsedAmountValue > 0);
 
   // Close floating window and return to homescreen
   const handleDismiss = () => {
@@ -110,41 +114,44 @@ export const FloatingWindowView: React.FC<FloatingWindowViewProps> = ({ initialA
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Tab Toggle */}
-            <div className="flex bg-black/5 dark:bg-white/10 p-0.5 rounded-full mr-1">
-              <button
-                type="button"
-                onClick={() => setCurrentTab('add')}
-                className={`p-1.5 rounded-full transition-colors ${
-                  currentTab === 'add' 
-                    ? 'bg-[#214B30] text-white shadow-xs' 
-                    : 'text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-                title="Record Expense"
-              >
-                <Plus size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentTab('recent')}
-                className={`p-1.5 rounded-full transition-colors ${
-                  currentTab === 'recent' 
-                    ? 'bg-[#214B30] text-white shadow-xs' 
-                    : 'text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-                title="Recent Transactions"
-              >
-                <Clock size={15} />
-              </button>
-            </div>
-
             {/* Close Button */}
             <button
               onClick={handleDismiss}
-              className="w-7 h-7 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-[#8E8E93] transition-colors"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-[#8E8E93] transition-colors cursor-pointer"
+              aria-label="Close window"
               title="Close window"
             >
-              <X size={16} />
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Labeled Tab Toggle */}
+        <div className="px-5 pt-3 bg-white dark:bg-[#1C1C1E]">
+          <div className="grid grid-cols-2 gap-1.5 bg-black/5 dark:bg-white/10 p-1 rounded-2xl">
+            <button
+              type="button"
+              onClick={() => setCurrentTab('add')}
+              className={`min-h-[44px] py-2.5 px-5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                currentTab === 'add'
+                  ? 'bg-[#214B30] text-white shadow-xs'
+                  : 'text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white'
+              }`}
+            >
+              <Plus size={15} />
+              <span>Add</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('recent')}
+              className={`min-h-[44px] py-2.5 px-5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                currentTab === 'recent'
+                  ? 'bg-[#214B30] text-white shadow-xs'
+                  : 'text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white'
+              }`}
+            >
+              <Clock size={15} />
+              <span>Recent</span>
             </button>
           </div>
         </div>
@@ -263,23 +270,41 @@ export const FloatingWindowView: React.FC<FloatingWindowViewProps> = ({ initialA
               </div>
 
               {/* Save Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting || isSaved}
-                className="w-full mt-2 py-3.5 bg-gradient-to-r from-[#214B30] to-[#2E5E3D] hover:from-[#1A3C26] hover:to-[#254C32] text-white font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
-              >
-                {isSaved ? (
-                  <>
-                    <Check size={18} className="text-emerald-300" />
-                    <span>Saved!</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus size={18} />
-                    <span>Save Expense</span>
-                  </>
+              <div className="space-y-1.5 pt-1">
+                <button
+                  type="submit"
+                  disabled={!isAmountValid || isSubmitting || isSaved}
+                  aria-busy={isSubmitting}
+                  aria-describedby={!isAmountValid ? 'floating-save-disabled-reason' : undefined}
+                  className={`w-full min-h-[48px] py-3 px-6 font-bold rounded-2xl transition-all flex items-center justify-center gap-2 ${
+                    isAmountValid || isSubmitting || isSaved
+                      ? 'bg-gradient-to-r from-[#214B30] to-[#2E5E3D] hover:from-[#1A3C26] hover:to-[#254C32] text-white shadow-md hover:shadow-lg active:scale-[0.98] cursor-pointer disabled:cursor-wait'
+                      : 'bg-black/[0.08] dark:bg-white/[0.1] text-[#8E8E93] cursor-not-allowed opacity-75'
+                  }`}
+                >
+                  {isSaved ? (
+                    <>
+                      <Check size={18} className="text-emerald-300" />
+                      <span>Saved!</span>
+                    </>
+                  ) : isSubmitting ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin shrink-0" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={18} />
+                      <span>Save Expense</span>
+                    </>
+                  )}
+                </button>
+                {!isAmountValid && !isSaved && !isSubmitting && (
+                  <p id="floating-save-disabled-reason" className="text-[11px] text-center text-[#8E8E93] dark:text-[#AEAEB2]">
+                    Enter an amount greater than 0 to save.
+                  </p>
                 )}
-              </button>
+              </div>
             </form>
           ) : (
             /* Recent Transactions View - Chronologically Sorted */
@@ -324,7 +349,7 @@ export const FloatingWindowView: React.FC<FloatingWindowViewProps> = ({ initialA
               <button
                 type="button"
                 onClick={() => setCurrentTab('add')}
-                className="w-full mt-3 py-2.5 rounded-xl border border-dashed border-[#214B30]/40 text-[#214B30] dark:border-[#34C759]/40 dark:text-[#34C759] text-xs font-bold hover:bg-[#214B30]/5 transition-colors flex items-center justify-center gap-1.5"
+                className="w-full min-h-[44px] mt-3 py-2.5 px-5 rounded-xl border border-dashed border-[#214B30]/40 text-[#214B30] dark:border-[#34C759]/40 dark:text-[#34C759] text-xs font-bold hover:bg-[#214B30]/5 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Plus size={15} />
                 <span>Record New Expense</span>

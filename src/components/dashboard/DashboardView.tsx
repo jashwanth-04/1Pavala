@@ -1,14 +1,16 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CategoryIcon } from '../common/CategoryIcon';
-import { formatCurrency, formatDateDisplay, getMonthLabel, getShortMonthLabel } from '../../utils/formatters';
+import { MonthPickerPill } from '../common/MonthPickerPill';
+import { RollingNumber } from '../common/RollingNumber';
+import { ScrollReveal } from '../common/ScrollReveal';
+import { ExpandableCard } from '../common/ExpandableCard';
+import { formatCurrency, formatDateDisplay } from '../../utils/formatters';
 import { aggregateCategoryTotals } from '../../services/finance';
 import {
   Plus,
   ArrowRight,
   ChevronRight,
-  ChevronDown,
-  Calendar,
   Receipt,
   CheckCircle2,
   AlertCircle,
@@ -19,9 +21,6 @@ export const DashboardView: React.FC = () => {
   const {
     currentMonthStats,
     selectedMonth,
-    setSelectedMonth,
-    availableMonths,
-    currentMonthKey,
     settings,
     openAddExpenseModal,
     setActiveTab,
@@ -49,32 +48,10 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
+      <ScrollReveal variant="zoom-out">
       <section className="apple-card-elevated p-5 sm:p-7 bg-white dark:bg-[#1C1C1E] border border-black/[0.04] dark:border-white/[0.08]">
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-          <div className="relative inline-flex items-center">
-            <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.07] dark:hover:bg-white/[0.14] border border-black/[0.05] dark:border-white/[0.08] text-[#1C1C1E] dark:text-white transition-all duration-150 cursor-pointer pointer-events-none select-none shadow-2xs">
-              <Calendar size={11} className="text-[#214B30] dark:text-[#34C759] shrink-0" />
-              <span className="text-[10px] sm:text-xs font-bold tracking-tight whitespace-nowrap">
-                <span className="sm:hidden">{getShortMonthLabel(selectedMonth)}</span>
-                <span className="hidden sm:inline">{getMonthLabel(selectedMonth)}</span>
-              </span>
-              <ChevronDown size={10} className="text-[#8E8E93] shrink-0 ml-0.5" />
-            </div>
-
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              title="Change Month"
-              aria-label="Change month"
-            >
-              {availableMonths.map((m) => (
-                <option key={m} value={m}>
-                  {getMonthLabel(m)} {m === currentMonthKey ? '• Current' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <MonthPickerPill />
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-black/[0.03] dark:bg-white/[0.06] text-[#8E8E93] dark:text-[#AEAEB2] whitespace-nowrap">
@@ -111,7 +88,10 @@ export const DashboardView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4 sm:mb-5">
           <div className="min-w-0">
             <div className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1C1C1E] dark:text-white tabular-nums leading-none">
-              {formatCurrency(currentMonthStats.totalSpent, settings.currencySymbol)}
+              <RollingNumber
+                value={currentMonthStats.totalSpent}
+                currencySymbol={settings.currencySymbol}
+              />
             </div>
             <div className="flex items-center gap-2 mt-1 sm:mt-1.5 text-xs sm:text-sm text-[#8E8E93]">
               <span>
@@ -140,21 +120,21 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <button
             onClick={openAddExpenseModal}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-[#214B30] hover:bg-[#1A3B26] active:bg-[#132B1C] text-white text-xs sm:text-sm font-semibold py-2.5 sm:py-3 px-4 rounded-full shadow-[0_2px_12px_rgba(33,75,48,0.30)] dark:shadow-[0_2px_14px_rgba(33,75,48,0.45)] border border-white/10 apple-pressable"
+            className="w-full h-12 min-h-[48px] flex items-center justify-center gap-1.5 bg-[#214B30] hover:bg-[#1A3B26] active:bg-[#132B1C] text-white text-xs sm:text-sm font-semibold px-3 sm:px-6 rounded-full shadow-[0_2px_12px_rgba(33,75,48,0.30)] dark:shadow-[0_2px_14px_rgba(33,75,48,0.45)] border border-white/10 apple-pressable cursor-pointer whitespace-nowrap"
           >
-            <Plus size={15} strokeWidth={2.5} />
-            <span>Record Expense</span>
+            <Plus size={15} strokeWidth={2.5} className="shrink-0" />
+            <span className="truncate">Record Expense</span>
           </button>
 
           <button
             onClick={() => setActiveTab('transactions')}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.07] dark:hover:bg-white/[0.12] text-[#1C1C1E] dark:text-white text-xs sm:text-sm font-semibold py-2.5 sm:py-3 px-4 rounded-full border border-black/[0.05] dark:border-white/[0.08] apple-pressable"
+            className="w-full h-12 min-h-[48px] flex items-center justify-center gap-1.5 bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.07] dark:hover:bg-white/[0.12] text-[#1C1C1E] dark:text-white text-xs sm:text-sm font-semibold px-3 sm:px-6 rounded-full border border-black/[0.05] dark:border-white/[0.08] apple-pressable cursor-pointer whitespace-nowrap"
           >
-            <span>View Ledger</span>
-            <ArrowRight size={14} />
+            <span className="truncate">View Ledger</span>
+            <ArrowRight size={14} className="shrink-0" />
           </button>
         </div>
 
@@ -191,25 +171,31 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
       </section>
+      </ScrollReveal>
 
-      <section className="apple-card p-4 sm:p-6 bg-white dark:bg-[#1C1C1E]">
-        <div className="flex items-center justify-between mb-3 sm:mb-4">
-          <div className="flex items-center gap-2">
+      <ScrollReveal variant="zoom-out" delayMs={60}>
+      <ExpandableCard
+        className="apple-card p-4 sm:p-6 bg-white dark:bg-[#1C1C1E]"
+        header={
+          <>
             <div className="w-6 h-6 rounded-md bg-[#34C759]/10 text-[#34C759] flex items-center justify-center shrink-0">
               <PieChart size={13} />
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[#1C1C1E] dark:text-white tracking-tight">
+            <h3 className="text-sm sm:text-base font-bold text-[#1C1C1E] dark:text-white tracking-tight truncate">
               Top Categories
             </h3>
-          </div>
+          </>
+        }
+        headerRight={
           <button
             onClick={() => setActiveTab('insights')}
-            className="text-xs font-semibold text-[#214B30] dark:text-[#34C759] hover:underline flex items-center gap-0.5 apple-pressable"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-[#214B30] dark:text-[#34C759] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] hover:underline flex items-center gap-1 apple-pressable cursor-pointer"
           >
             <span>Insights</span>
-            <ChevronRight size={13} />
+            <ChevronRight size={14} />
           </button>
-        </div>
+        }
+      >
 
         {topCategories.length === 0 ? (
           <div className="py-6 text-center text-xs text-[#8E8E93]">
@@ -247,33 +233,39 @@ export const DashboardView: React.FC = () => {
 
             <button
               onClick={() => setActiveTab('insights')}
-              className="w-full mt-2 py-2 text-center text-xs font-semibold text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white bg-black/[0.02] dark:bg-white/[0.04] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-xl transition-colors flex items-center justify-center gap-1"
+              className="w-full min-h-[44px] mt-2 py-2.5 px-5 text-center text-xs font-semibold text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white bg-black/[0.02] dark:bg-white/[0.04] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer"
             >
               <span>Explore Full Category Breakdown</span>
-              <ChevronRight size={13} />
+              <ChevronRight size={14} />
             </button>
           </div>
         )}
-      </section>
+      </ExpandableCard>
+      </ScrollReveal>
 
-      <section className="apple-card p-4 sm:p-6 bg-white dark:bg-[#1C1C1E]">
-        <div className="flex items-center justify-between mb-3 sm:mb-4">
-          <div className="flex items-center gap-2">
+      <ScrollReveal variant="zoom-out" delayMs={100}>
+      <ExpandableCard
+        className="apple-card p-4 sm:p-6 bg-white dark:bg-[#1C1C1E]"
+        header={
+          <>
             <div className="w-6 h-6 rounded-md bg-[#214B30]/10 dark:bg-[#34C759]/15 text-[#214B30] dark:text-[#34C759] flex items-center justify-center shrink-0">
               <Receipt size={13} />
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[#1C1C1E] dark:text-white tracking-tight">
+            <h3 className="text-sm sm:text-base font-bold text-[#1C1C1E] dark:text-white tracking-tight truncate">
               Recent Activity
             </h3>
-          </div>
+          </>
+        }
+        headerRight={
           <button
             onClick={() => setActiveTab('transactions')}
-            className="text-xs font-semibold text-[#214B30] dark:text-[#34C759] hover:underline flex items-center gap-0.5 apple-pressable"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-[#214B30] dark:text-[#34C759] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] hover:underline flex items-center gap-1 apple-pressable cursor-pointer"
           >
             <span>Ledger ({currentMonthStats.expenseCount})</span>
-            <ChevronRight size={13} />
+            <ChevronRight size={14} />
           </button>
-        </div>
+        }
+      >
 
         {recentExpenses.length === 0 ? (
           <div className="py-6 text-center text-xs text-[#8E8E93]">
@@ -315,15 +307,16 @@ export const DashboardView: React.FC = () => {
             <div className="pt-3">
               <button
                 onClick={() => setActiveTab('transactions')}
-                className="w-full py-2 text-center text-xs font-semibold text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white bg-black/[0.02] dark:bg-white/[0.04] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-xl transition-colors flex items-center justify-center gap-1"
+                className="w-full min-h-[44px] py-2.5 px-5 text-center text-xs font-semibold text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white bg-black/[0.02] dark:bg-white/[0.04] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer"
               >
                 <span>View All Transactions</span>
-                <ChevronRight size={13} />
+                <ChevronRight size={14} />
               </button>
             </div>
           </div>
         )}
-      </section>
+      </ExpandableCard>
+      </ScrollReveal>
     </div>
   );
 };
